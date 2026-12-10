@@ -1,0 +1,9 @@
+{
+  "name": "SelahScroll",
+  "short_name": "SelahScroll",
+  "start_url": "/selahscroll/index.html",
+  "scope": "/selahscroll/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b"
+}
