@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SelahScroll — Admin Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+    }
+    .glass-card {
+      background: rgba(24, 24, 27, 0.85);
+      border: 1px solid rgba(63, 63, 70, 0.7);
+      backdrop-filter: blur(12px);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl border border-zinc-700 bg-zinc-900/95 px-4 py-3 text-sm font-medium text-zinc-100 shadow-2xl transition-all"></div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-zinc-700 bg-zinc-900 p-6 shadow-2xl">
+      <div class="flex items-start gap-3">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400">
+          <i data-lucide="alert-triangle" class="h-5 w-5"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 id="confirm-title" class="text-base font-bold text-white">Confirm Action</h3>
+          <p id="confirm-message" class="mt-1.5 text-sm leading-relaxed text-zinc-300"></p>
+        </div>
+      </div>
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button id="confirm-cancel-btn" type="button" class="rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2 text-sm font-semibold text-zinc-200 hover:bg-zinc-700 transition">Cancel</button>
+        <button id="confirm-ok-btn" type="button" class="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500 transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login View -->
+  <div id="auth-view" class="flex min-h-screen items-center justify-center p-4">
+    <div class="glass-card w-full max-w-md rounded-3xl p-7 shadow-2xl">
+      <div class="mb-6 flex items-center gap-3">
+        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-zinc-950 shadow-lg shadow-amber-500/20">
+          <i data-lucide="shield-check" class="h-6 w-6"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight text-white">SelahScroll Admin</h1>
+          <p class="text-xs text-zinc-400">Moderation, Suggestions &amp; User Management</p>
+        </div>
+      </div>
+
+      <button id="google-signin-btn" type="button" class="flex w-full items-center justify-center gap-2.5 rounded-xl bg-white px-4 py-3 text-sm font-bold text-zinc-900 shadow hover:bg-zinc-100 active:scale-[0.99] transition">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/>
+          <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.4 7.3 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.2 14.3c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3V6.6H1.2C.4 8.2 0 10.1 0 12s.4 3.8 1.2 5.4l4-3.1z"/>
+          <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.6 1.2 6.6l4 3.1c1-2.9 3.7-4.9 6.8-4.9z"/>
+        </svg>
+        Sign in with Google
+      </button>
+
+      <div class="my-5 flex items-center gap-3">
+        <div class="h-px flex-1 bg-zinc-800"></div>
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">or email</span>
+        <div class="h-px flex-1 bg-zinc-800"></div>
+      </div>
+
+      <form id="email-signin-form" class="space-y-3">
+        <div>
+          <label for="login-email" class="mb-1 block text-xs font-semibold text-zinc-300">Admin Email</label>
+          <input id="login-email" type="email" required autocomplete="email" placeholder="you@example.com" class="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-amber-500 focus:outline-none" />
+        </div>
+        <div>
+          <label for="login-password" class="mb-1 block text-xs font-semibold text-zinc-300">Password</label>
+          <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-amber-500 focus:outline-none" />
+        </div>
+        <button id="email-signin-btn" type="submit" class="w-full rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-zinc-950 hover:bg-amber-400 active:scale-[0.99] transition">Sign In</button>
+      </form>
+
+      <p id="auth-error" class="mt-3 hidden rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"></p>
+    </div>
+  </div>
+
+  <!-- Access Denied / Rules Setup View -->
+  <div id="denied-view" class="hidden min-h-screen items-center justify-center p-4">
+    <div class="glass-card w-full max-w-lg rounded-3xl p-7 shadow-2xl">
+      <div class="flex items-center gap-3">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-400">
+          <i data-lucide="key-round" class="h-6 w-6"></i>
+        </div>
+        <div>
+          <h2 class="text-lg font-bold text-white">Admin Permission Required</h2>
+          <p class="text-xs text-zinc-400">Firestore blocked access for this account.</p>
+        </div>
+      </div>
+
+      <p class="mt-4 text-sm leading-relaxed text-zinc-300">
+        You're signed in as <strong id="denied-email" class="text-white"></strong>, but Firestore Rules don't recognize this UID as the admin yet. Copy your UID below and paste it into <code class="rounded bg-zinc-800 px-1.5 py-0.5 text-xs text-amber-300">isAdmin()</code> in your Firestore Rules.
+      </p>
+
+      <div class="mt-4 flex items-center justify-between gap-2 rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5">
+        <code id="denied-uid" class="truncate text-xs font-semibold text-amber-300"></code>
+        <button id="copy-denied-uid-btn" type="button" class="shrink-0 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs font-semibold text-zinc-200 hover:bg-zinc-700 transition">Copy UID</button>
+      </div>
+
+      <div class="mt-5 flex flex-wrap items-center justify-end gap-2.5">
+        <button id="denied-signout-btn" type="button" class="rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2 text-sm font-semibold text-zinc-200 hover:bg-zinc-700 transition">Sign Out</button>
+        <button id="denied-retry-btn" type="button" class="rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-zinc-950 hover:bg-amber-400 transition">Retry Connection</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Dashboard View -->
+  <div id="dashboard-view" class="hidden min-h-screen flex-col">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-zinc-950">
+            <i data-lucide="shield-check" class="h-5 w-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="truncate text-base font-extrabold tracking-tight text-white sm:text-lg">SelahScroll Admin</h1>
+            <p id="admin-user-label" class="truncate text-xs text-zinc-400">Signed in</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="refresh-all-btn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 transition">
+            <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
+            <span class="hidden sm:inline">Refresh</span>
+          </button>
+          <button id="signout-btn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 transition">
+            <i data-lucide="log-out" class="h-3.5 w-3.5"></i>
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 space-y-6">
+      <!-- KPI Row -->
+      <section class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs font-semibold text-zinc-400">
+            <span>Pending Reviews</span>
+            <i data-lucide="clock" class="h-4 w-4 text-amber-400"></i>
+          </div>
+          <p id="kpi-pending" class="mt-2 text-2xl font-extrabold text-amber-400">0</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs font-semibold text-zinc-400">
+            <span>Published Reviews</span>
+            <i data-lucide="star" class="h-4 w-4 text-emerald-400"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <p id="kpi-published" class="text-2xl font-extrabold text-white">0</p>
+            <span id="kpi-avg-rating" class="text-xs font-semibold text-emerald-400"></span>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs font-semibold text-zinc-400">
+            <span>Suggestions</span>
+            <i data-lucide="lightbulb" class="h-4 w-4 text-sky-400"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <p id="kpi-suggestions" class="text-2xl font-extrabold text-white">0</p>
+            <span id="kpi-new-suggestions" class="text-xs font-semibold text-sky-400"></span>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs font-semibold text-zinc-400">
+            <span>Synced Users</span>
+            <i data-lucide="users" class="h-4 w-4 text-violet-400"></i>
+          </div>
+          <p id="kpi-users" class="mt-2 text-2xl font-extrabold text-white">0</p>
+        </div>
+      </section>
+
+      <!-- Navigation Tabs + Search -->
+      <section class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="inline-flex rounded-2xl border border-zinc-800 bg-zinc-900/90 p-1">
+          <button id="tab-reviews" data-tab="reviews" type="button" class="tab-btn rounded-xl px-4 py-2 text-xs font-bold transition">Reviews</button>
+          <button id="tab-suggestions" data-tab="suggestions" type="button" class="tab-btn rounded-xl px-4 py-2 text-xs font-bold transition">Suggestions</button>
+          <button id="tab-users" data-tab="users" type="button" class="tab-btn rounded-xl px-4 py-2 text-xs font-bold transition">Users</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="filter-pills" class="flex items-center gap-1.5"></div>
+          <div class="relative flex-1 sm:w-64 sm:flex-none">
+            <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500"></i>
+            <input id="search-input" type="search" placeholder="Search..." class="w-full rounded-xl border border-zinc-800 bg-zinc-900 py-2 pl-9 pr-3 text-xs text-white placeholder-zinc-500 focus:border-amber-500 focus:outline-none" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Loading State -->
+      <div id="loading-banner" class="hidden items-center justify-center gap-2.5 rounded-2xl border border-zinc-800 bg-zinc-900/60 py-12 text-sm text-zinc-400">
+        <i data-lucide="loader-2" class="h-4 w-4 animate-spin text-amber-400"></i>
+        <span>Loading Firestore data...</span>
+      </div>
+
+      <!-- Content Container -->
+      <section id="content-area" class="space-y-3"></section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      getDocs,
+      doc,
+      updateDoc,
+      deleteDoc
+    } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBI37N7r_SZAfsS1zbLKUfMuuMUaUWzCpk",
+      authDomain: "selahscroll-ca606.firebaseapp.com",
+      projectId: "selahscroll-ca606",
+      storageBucket: "selahscroll-ca606.firebasestorage.app",
+      messagingSenderId: "8806881280",
+      appId: "1:8806881280:web:23a42b38aade0351aea0e5",
+      measurementId: "G-DMS96S85TD"
+    };
+
+    const app = initializeApp(FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const googleProvider = new GoogleAuthProvider();
+
+    // App State
+    const state = {
+      user: null,
+      activeTab: "reviews",
+      reviewFilter: "all",
+      suggestionFilter: "all",
+      search: "",
+      loading: false,
+      reviews: [],
+      suggestions: [],
+      users: []
+    };
+
+    let pendingConfirmAction = null;
+
+    // DOM Elements
+    const authView = document.getElementById("auth-view");
+    const deniedView = document.getElementById("denied-view");
+    const dashboardView = document.getElementById("dashboard-view");
+    const authErrorEl = document.getElementById("auth-error");
+    const loadingBanner = document.getElementById("loading-banner");
+    const contentArea = document.getElementById("content-area");
+    const filterPills = document.getElementById("filter-pills");
+    const searchInput = document.getElementById("search-input");
+    const toastEl = document.getElementById("toast");
+
+    // Utilities
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatDate(ms) {
+      if (!ms || typeof ms !== "number") return "Unknown date";
+      try {
+        return new Date(ms).toLocaleString(undefined, {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          hour: "numeric",
+          minute: "2-digit"
+        });
+      } catch {
+        return "Unknown date";
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      toastEl.textContent = msg;
+      toastEl.className = `fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border px-4 py-3 text-sm font-medium shadow-2xl transition-all ${
+        isError
+          ? "border-rose-500/40 bg-rose-950/95 text-rose-100"
+          : "border-zinc-700 bg-zinc-900/95 text-zinc-100"
+      }`;
+      toastEl.classList.remove("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 3200);
+    }
+
+    function copyText(text, label = "Copied") {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(`${label} copied!`)).catch(() => fallbackCopy(text, label));
+      } else {
+        fallbackCopy(text, label);
+      }
+    }
+
+    function fallbackCopy(text, label) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(`${label} copied!`);
+      } catch {
+        showToast("Could not copy to clipboard.", true);
+      }
+    }
+
+    function openConfirm({ title, message, confirmLabel = "Delete", onConfirm }) {
+      document.getElementById("confirm-title").textContent = title;
+      document.getElementById("confirm-message").textContent = message;
+      document.getElementById("confirm-ok-btn").textContent = confirmLabel;
+      pendingConfirmAction = onConfirm;
+      const modal = document.getElementById("confirm-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      refreshIcons();
+    }
+
+    function closeConfirm() {
+      pendingConfirmAction = null;
+      const modal = document.getElementById("confirm-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+      }
+    }
+
+    function showView(name) {
+      authView.classList.add("hidden");
+      deniedView.classList.add("hidden");
+      deniedView.classList.remove("flex");
+      dashboardView.classList.add("hidden");
+      dashboardView.classList.remove("flex");
+
+      if (name === "auth") {
+        authView.classList.remove("hidden");
+      } else if (name === "denied") {
+        deniedView.classList.remove("hidden");
+        deniedView.classList.add("flex");
+      } else if (name === "dashboard") {
+        dashboardView.classList.remove("hidden");
+        dashboardView.classList.add("flex");
+      }
+      refreshIcons();
+    }
+
+    // Data Fetching
+    async function loadAllData() {
+      if (!state.user) return;
+      state.loading = true;
+      loadingBanner.classList.remove("hidden");
+      loadingBanner.classList.add("flex");
+      contentArea.innerHTML = "";
+
+      try {
+        const [revSnap, sugSnap, usrSnap] = await Promise.all([
+          getDocs(collection(db, "reviews")),
+          getDocs(collection(db, "suggestions")),
+          getDocs(collection(db, "users"))
+        ]);
+
+        state.reviews = revSnap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+        state.suggestions = sugSnap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+        state.users = usrSnap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+        showView("dashboard");
+        renderDashboard();
+      } catch (err) {
+        if (err && err.code === "permission-denied") {
+          document.getElementById("denied-email").textContent = state.user.email || "Signed-in user";
+          document.getElementById("denied-uid").textContent = state.user.uid;
+          showView("denied");
+        } else {
+          showView("dashboard");
+          showToast(err?.message || "Failed to load Firestore data.", true);
+        }
+      } finally {
+        state.loading = false;
+        loadingBanner.classList.add("hidden");
+        loadingBanner.classList.remove("flex");
+      }
+    }
+
+    // Actions
+    async function toggleReviewStatus(reviewId, currentStatus) {
+      const nextStatus = currentStatus === "published" ? "pending" : "published";
+      try {
+        await updateDoc(doc(db, "reviews", reviewId), { status: nextStatus });
+        const item = state.reviews.find(r => r.id === reviewId);
+        if (item) item.status = nextStatus;
+        renderDashboard();
+        showToast(nextStatus === "published" ? "Review published live!" : "Review moved back to pending.");
+      } catch (err) {
+        showToast(err?.code === "permission-denied" ? "Permission denied—check admin Firestore rules." : "Could not update review.", true);
+      }
+    }
+
+    function requestDeleteReview(reviewId) {
+      const item = state.reviews.find(r => r.id === reviewId);
+      openConfirm({
+        title: "Delete Review?",
+        message: `Permanently delete the review from "${item?.author || reviewId}"? This cannot be undone.`,
+        confirmLabel: "Delete Review",
+        onConfirm: async () => {
+          try {
+            await deleteDoc(doc(db, "reviews", reviewId));
+            state.reviews = state.reviews.filter(r => r.id !== reviewId);
+            renderDashboard();
+            showToast("Review deleted.");
+          } catch (err) {
+            showToast("Could not delete review.", true);
+          }
+        }
+      });
+    }
+
+    async function toggleSuggestionStatus(sugId, currentStatus) {
+      const nextStatus = currentStatus === "reviewed" ? "new" : "reviewed";
+      try {
+        await updateDoc(doc(db, "suggestions", sugId), { status: nextStatus });
+        const item = state.suggestions.find(s => s.id === sugId);
+        if (item) item.status = nextStatus;
+        renderDashboard();
+        showToast(nextStatus === "reviewed" ? "Suggestion marked as reviewed." : "Suggestion reopened as new.");
+      } catch (err) {
+        showToast(err?.code === "permission-denied" ? "Permission denied—check admin Firestore rules." : "Could not update suggestion.", true);
+      }
+    }
+
+    function requestDeleteSuggestion(sugId) {
+      const item = state.suggestions.find(s => s.id === sugId);
+      openConfirm({
+        title: "Delete Suggestion?",
+        message: `Permanently delete this suggestion from "${item?.author || "Reader"}"?`,
+        confirmLabel: "Delete Suggestion",
+        onConfirm: async () => {
+          try {
+            await deleteDoc(doc(db, "suggestions", sugId));
+            state.suggestions = state.suggestions.filter(s => s.id !== sugId);
+            renderDashboard();
+            showToast("Suggestion deleted.");
+          } catch (err) {
+            showToast("Could not delete suggestion.", true);
+          }
+        }
+      });
+    }
+
+    function requestDeleteUser(uid) {
+      openConfirm({
+        title: "Delete User Data?",
+        message: `This removes user "${uid}" and their synced progress from Firestore. (To disable their Google/Email login itself, remove them in Firebase Authentication.)`,
+        confirmLabel: "Delete User Data",
+        onConfirm: async () => {
+          try {
+            await deleteDoc(doc(db, "users", uid));
+            state.users = state.users.filter(u => u.id !== uid);
+            renderDashboard();
+            showToast("User Firestore data deleted.");
+          } catch (err) {
+            showToast("Could not delete user data.", true);
+          }
+        }
+      });
+    }
+
+    // Rendering
+    function renderKPIs() {
+      const pending = state.reviews.filter(r => r.status !== "published").length;
+      const publishedList = state.reviews.filter(r => r.status === "published");
+      const published = publishedList.length;
+      const avg = published
+        ? (publishedList.reduce((acc, r) => acc + (Number(r.rating) || 0), 0) / published).toFixed(1)
+        : "";
+      const newSug = state.suggestions.filter(s => s.status !== "reviewed").length;
+
+      document.getElementById("kpi-pending").textContent = String(pending);
+      document.getElementById("kpi-published").textContent = String(published);
+      document.getElementById("kpi-avg-rating").textContent = avg ? `★ ${avg} avg` : "";
+      document.getElementById("kpi-suggestions").textContent = String(state.suggestions.length);
+      document.getElementById("kpi-new-suggestions").textContent = newSug ? `${newSug} new` : "";
+      document.getElementById("kpi-users").textContent = String(state.users.length);
+    }
+
+    function renderTabsAndFilters() {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `tab-btn rounded-xl px-4 py-2 text-xs font-bold transition ${
+          active
+            ? "bg-amber-500 text-zinc-950 shadow"
+            : "text-zinc-400 hover:text-white"
+        }`;
+      });
+
+      if (state.activeTab === "reviews") {
+        const pills = [
+          { id: "all", label: `All (${state.reviews.length})` },
+          { id: "pending", label: `Pending (${state.reviews.filter(r => r.status !== "published").length})` },
+          { id: "published", label: `Published (${state.reviews.filter(r => r.status === "published").length})` }
+        ];
+        filterPills.innerHTML = pills.map(p => `
+          <button type="button" data-filter="${p.id}" class="filter-pill rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+            state.reviewFilter === p.id
+              ? "border-amber-500/50 bg-amber-500/15 text-amber-300"
+              : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200"
+          }">${p.label}</button>
+        `).join("");
+        searchInput.placeholder = "Search reviews by author or text...";
+      } else if (state.activeTab === "suggestions") {
+        const pills = [
+          { id: "all", label: `All (${state.suggestions.length})` },
+          { id: "new", label: `New (${state.suggestions.filter(s => s.status !== "reviewed").length})` },
+          { id: "reviewed", label: `Reviewed (${state.suggestions.filter(s => s.status === "reviewed").length})` }
+        ];
+        filterPills.innerHTML = pills.map(p => `
+          <button type="button" data-filter="${p.id}" class="filter-pill rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+            state.suggestionFilter === p.id
+              ? "border-sky-500/50 bg-sky-500/15 text-sky-300"
+              : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200"
+          }">${p.label}</button>
+        `).join("");
+        searchInput.placeholder = "Search suggestions...";
+      } else {
+        filterPills.innerHTML = "";
+        searchInput.placeholder = "Search users by UID...";
+      }
+    }
+
+    function renderReviewsList() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = state.reviews.filter(r => {
+        if (state.reviewFilter === "pending" && r.status === "published") return false;
+        if (state.reviewFilter === "published" && r.status !== "published") return false;
+        if (!q) return true;
+        return (
+          (r.author || "").toLowerCase().includes(q) ||
+          (r.text || "").toLowerCase().includes(q) ||
+          (r.uid || r.id || "").toLowerCase().includes(q)
+        );
+      });
+
+      if (!filtered.length) {
+        contentArea.innerHTML = `<div class="glass-card rounded-2xl p-10 text-center text-sm text-zinc-400">No reviews match this filter.</div>`;
+        return;
+      }
+
+      contentArea.innerHTML = filtered.map(r => {
+        const isPub = r.status === "published";
+        const rating = Math.max(1, Math.min(5, Number(r.rating) || 5));
+        const stars = "★".repeat(rating) + "☆".repeat(5 - rating);
+        return `
+          <article class="glass-card rounded-2xl p-4 sm:p-5 transition hover:border-zinc-600">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div class="min-w-0 flex-1 space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-bold text-white">${escapeHtml(r.author || "Reader")}</span>
+                  <span class="text-sm tracking-tight text-amber-400">${stars}</span>
+                  <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                    isPub
+                      ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
+                      : "border-amber-500/35 bg-amber-500/15 text-amber-300"
+                  }">${isPub ? "Published" : "Pending"}</span>
+                </div>
+                <p class="whitespace-pre-wrap break-words text-sm leading-relaxed text-zinc-200">${r.text ? escapeHtml(r.text) : '<span class="italic text-zinc-500">Star rating only (no written comment)</span>'}</p>
+                <div class="flex flex-wrap items-center gap-3 text-[11px] text-zinc-500">
+                  <span>${formatDate(r.createdAt)}</span>
+                  <button type="button" data-copy="${escapeHtml(r.uid || r.id)}" class="hover:text-zinc-300 transition">UID: ${escapeHtml((r.uid || r.id || "").slice(0, 12))}…</button>
+                </div>
+              </div>
+
+              <div class="flex shrink-0 items-center gap-2">
+                <button type="button" data-action="toggle-review" data-id="${escapeHtml(r.id)}" data-status="${escapeHtml(r.status || "pending")}" class="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                  isPub
+                    ? "border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
+                    : "bg-emerald-500 text-zinc-950 hover:bg-emerald-400"
+                }">
+                  <i data-lucide="${isPub ? "eye-off" : "check-circle-2"}" class="h-3.5 w-3.5"></i>
+                  ${isPub ? "Set Pending" : "Publish"}
+                </button>
+                <button type="button" data-action="delete-review" data-id="${escapeHtml(r.id)}" title="Delete review" class="inline-flex items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 p-2 text-zinc-400 hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 transition">
+                  <i data-lucide="trash-2" class="h-4 w-4"></i>
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderSuggestionsList() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = state.suggestions.filter(s => {
+        if (state.suggestionFilter === "new" && s.status === "reviewed") return false;
+        if (state.suggestionFilter === "reviewed" && s.status !== "reviewed") return false;
+        if (!q) return true;
+        return (
+          (s.author || "").toLowerCase().includes(q) ||
+          (s.text || "").toLowerCase().includes(q) ||
+          (s.uid || "").toLowerCase().includes(q)
+        );
+      });
+
+      if (!filtered.length) {
+        contentArea.innerHTML = `<div class="glass-card rounded-2xl p-10 text-center text-sm text-zinc-400">No suggestions match this filter.</div>`;
+        return;
+      }
+
+      contentArea.innerHTML = filtered.map(s => {
+        const isReviewed = s.status === "reviewed";
+        return `
+          <article class="glass-card rounded-2xl p-4 sm:p-5 transition hover:border-zinc-600">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div class="min-w-0 flex-1 space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-bold text-white">${escapeHtml(s.author || "Reader")}</span>
+                  <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                    isReviewed
+                      ? "border-zinc-600 bg-zinc-800 text-zinc-300"
+                      : "border-sky-500/35 bg-sky-500/15 text-sky-300"
+                  }">${isReviewed ? "Reviewed" : "New"}</span>
+                </div>
+                <p class="whitespace-pre-wrap break-words text-sm leading-relaxed text-zinc-200">${escapeHtml(s.text || "")}</p>
+                <div class="flex flex-wrap items-center gap-3 text-[11px] text-zinc-500">
+                  <span>${formatDate(s.createdAt)}</span>
+                  <button type="button" data-copy="${escapeHtml(s.uid || "")}" class="hover:text-zinc-300 transition">UID: ${escapeHtml((s.uid || "").slice(0, 12))}…</button>
+                </div>
+              </div>
+
+              <div class="flex shrink-0 items-center gap-2">
+                <button type="button" data-action="toggle-suggestion" data-id="${escapeHtml(s.id)}" data-status="${escapeHtml(s.status || "new")}" class="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                  isReviewed
+                    ? "border border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+                    : "bg-sky-500 text-zinc-950 hover:bg-sky-400"
+                }">
+                  <i data-lucide="${isReviewed ? "rotate-ccw" : "check"}" class="h-3.5 w-3.5"></i>
+                  ${isReviewed ? "Reopen" : "Mark Reviewed"}
+                </button>
+                <button type="button" data-action="delete-suggestion" data-id="${escapeHtml(s.id)}" title="Delete suggestion" class="inline-flex items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 p-2 text-zinc-400 hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 transition">
+                  <i data-lucide="trash-2" class="h-4 w-4"></i>
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderUsersList() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = state.users.filter(u => {
+        if (!q) return true;
+        return (u.id || "").toLowerCase().includes(q);
+      });
+
+      if (!filtered.length) {
+        contentArea.innerHTML = `<div class="glass-card rounded-2xl p-10 text-center text-sm text-zinc-400">No users found.</div>`;
+        return;
+      }
+
+      contentArea.innerHTML = filtered.map(u => {
+        const st = u.state || {};
+        const xp = Number(st.xp) || 0;
+        const streak = Number(st.streak) || 1;
+        const likedCount = Array.isArray(st.liked) ? st.liked.length : 0;
+        const savedCount = Array.isArray(st.saved) ? st.saved.length : 0;
+        const chCount = Array.isArray(st.chaptersCompleted) ? st.chaptersCompleted.length : 0;
+        const notesCount = st.notes && typeof st.notes === "object" ? Object.keys(st.notes).length : 0;
+        const isSelf = state.user && u.id === state.user.uid;
+
+        return `
+          <article class="glass-card rounded-2xl p-4 sm:p-5 transition hover:border-zinc-600">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div class="min-w-0 flex-1 space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" data-copy="${escapeHtml(u.id)}" class="truncate font-mono text-xs font-bold text-amber-300 hover:underline">${escapeHtml(u.id)}</button>
+                  ${isSelf ? '<span class="rounded-full border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[10px] font-bold text-violet-300">You</span>' : ""}
+                </div>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-300">
+                  <span><strong class="text-white">${xp}</strong> XP</span>
+                  <span><strong class="text-white">${streak}</strong> day streak</span>
+                  <span>${likedCount} liked</span>
+                  <span>${savedCount} saved</span>
+                  <span>${chCount} chapters read</span>
+                  <span>${notesCount} notes</span>
+                </div>
+                <p class="text-[11px] text-zinc-500">Last synced: ${formatDate(u.updatedAt)}</p>
+              </div>
+
+              <div class="flex shrink-0 items-center gap-2">
+                <button type="button" data-copy="${escapeHtml(u.id)}" class="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 transition">Copy UID</button>
+                <button type="button" data-action="delete-user" data-id="${escapeHtml(u.id)}" class="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20 transition">
+                  <i data-lucide="user-x" class="h-3.5 w-3.5"></i>
+                  Delete Data
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderDashboard() {
+      renderKPIs();
+      renderTabsAndFilters();
+      if (state.activeTab === "reviews") renderReviewsList();
+      else if (state.activeTab === "suggestions") renderSuggestionsList();
+      else renderUsersList();
+      refreshIcons();
+    }
+
+    // Event Listeners
+    document.getElementById("google-signin-btn").addEventListener("click", async () => {
+      authErrorEl.classList.add("hidden");
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) {
+          await signInWithRedirect(auth, googleProvider);
+        } else {
+          authErrorEl.textContent = err?.message || "Google sign-in failed.";
+          authErrorEl.classList.remove("hidden");
+        }
+      }
+    });
+
+    document.getElementById("email-signin-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      authErrorEl.classList.add("hidden");
+      const email = document.getElementById("login-email").value.trim();
+      const pass = document.getElementById("login-password").value;
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        authErrorEl.textContent = err?.message || "Invalid email or password.";
+        authErrorEl.classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("signout-btn").addEventListener("click", () => signOut(auth));
+    document.getElementById("denied-signout-btn").addEventListener("click", () => signOut(auth));
+    document.getElementById("denied-retry-btn").addEventListener("click", () => loadAllData());
+    document.getElementById("refresh-all-btn").addEventListener("click", () => loadAllData());
+    document.getElementById("copy-denied-uid-btn").addEventListener("click", () => {
+      const uid = document.getElementById("denied-uid").textContent;
+      if (uid) copyText(uid, "UID");
+    });
+
+    document.getElementById("confirm-cancel-btn").addEventListener("click", closeConfirm);
+    document.getElementById("confirm-ok-btn").addEventListener("click", async () => {
+      const fn = pendingConfirmAction;
+      closeConfirm();
+      if (typeof fn === "function") await fn();
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.activeTab = btn.dataset.tab;
+        state.search = "";
+        searchInput.value = "";
+        renderDashboard();
+      });
+    });
+
+    filterPills.addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter-pill");
+      if (!btn) return;
+      if (state.activeTab === "reviews") state.reviewFilter = btn.dataset.filter;
+      else if (state.activeTab === "suggestions") state.suggestionFilter = btn.dataset.filter;
+      renderDashboard();
+    });
+
+    searchInput.addEventListener("input", (e) => {
+      state.search = e.target.value;
+      renderDashboard();
+    });
+
+    contentArea.addEventListener("click", (e) => {
+      const copyBtn = e.target.closest("[data-copy]");
+      if (copyBtn) {
+        copyText(copyBtn.dataset.copy, "UID");
+        return;
+      }
+      const actionBtn = e.target.closest("[data-action]");
+      if (!actionBtn) return;
+      const { action, id, status } = actionBtn.dataset;
+      if (action === "toggle-review") toggleReviewStatus(id, status);
+      else if (action === "delete-review") requestDeleteReview(id);
+      else if (action === "toggle-suggestion") toggleSuggestionStatus(id, status);
+      else if (action === "delete-suggestion") requestDeleteSuggestion(id);
+      else if (action === "delete-user") requestDeleteUser(id);
+    });
+
+    getRedirectResult(auth).catch(() => {});
+
+    onAuthStateChanged(auth, (user) => {
+      state.user = user || null;
+      if (!user) {
+        state.reviews = [];
+        state.suggestions = [];
+        state.users = [];
+        showView("auth");
+      } else {
+        document.getElementById("admin-user-label").textContent = user.email || user.uid;
+        loadAllData();
+      }
+    });
+
+    refreshIcons();
+  </script>
+</body>
+</html>
