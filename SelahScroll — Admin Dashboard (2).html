@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SelahScroll — Admin Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+    }
+    .glass-card {
+      background: rgba(24, 24, 27, 0.85);
+      border: 1px solid rgba(63, 63, 70, 0.7);
+      backdrop-filter: blur(12px);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl border border-zinc-700 bg-zinc-900/95 px-4 py-3 text-sm font-medium text-zinc-100 shadow-2xl transition-all"></div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-zinc-700 bg-zinc-900 p-6 shadow-2xl">
+      <div class="flex items-start gap-3">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400">
+          <i data-lucide="alert-triangle" class="h-5 w-5"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 id="confirm-title" class="text-base font-bold text-white">Confirm Action</h3>
+          <p id="confirm-message" class="mt-1.5 text-sm leading-relaxed text-zinc-300"></p>
+        </div>
+      </div>
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button id="confirm-cancel-btn" type="button" class="rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2 text-sm font-semibold text-zinc-200 hover:bg-zinc-700 transition">Cancel</button>
+        <button id="confirm-ok-btn" type="button" class="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500 transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Details Modal -->
+  <div id="user-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg max-h-[85vh] flex flex-col rounded-2xl border border-zinc-700 bg-zinc-900 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-zinc-800 px-5 py-4">
+        <div class="min-w-0">
+          <h3 class="text-base font-bold text-white">User Activity Details</h3>
+          <p id="user-modal-uid" class="truncate font-mono text-xs text-amber-300"></p>
+        </div>
+        <button id="user-modal-close-btn" type="button" class="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white transition">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+      <div id="user-modal-body" class="overflow-y-auto p-5 space-y-4 text-sm text-zinc-300"></div>
+    </div>
+  </div>
+
+  <!-- System & Connection Info Modal -->
+  <div id="info-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-zinc-700 bg-zinc-900 p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="info" class="h-5 w-5 text-amber-400"></i>
+          <h3 class="text-base font-bold text-white">System &amp; Connection Info</h3>
+        </div>
+        <button id="info-modal-close-btn" type="button" class="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white transition">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+      <div id="info-modal-body" class="mt-4 space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Login View -->
+  <div id="auth-view" class="flex min-h-screen items-center justify-center p-4">
+    <div class="glass-card w-full max-w-md rounded-3xl p-7 shadow-2xl">
+      <div class="mb-6 flex items-center gap-3">
+        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-zinc-950 shadow-lg shadow-amber-500/20">
+          <i data-lucide="shield-check" class="h-6 w-6"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight text-white">SelahScroll Admin</h1>
+          <p class="text-xs text-zinc-400">Moderation, Suggestions &amp; User Management</p>
+        </div>
+      </div>
+
+      <button id="google-signin-btn" type="button" class="flex w-full items-center justify-center gap-2.5 rounded-xl bg-white px-4 py-3 text-sm font-bold text-zinc-900 shadow hover:bg-zinc-100 active:scale-[0.99] transition">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/>
+          <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.4 7.3 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.2 14.3c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3V6.6H1.2C.4 8.2 0 10.1 0 12s.4 3.8 1.2 5.4l4-3.1z"/>
+          <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.6 1.2 6.6l4 3.1c1-2.9 3.7-4.9 6.8-4.9z"/>
+        </svg>
+        Sign in with Google
+      </button>
+
+      <div class="my-5 flex items-center gap-3">
+        <div class="h-px flex-1 bg-zinc-800"></div>
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">or email</span>
+        <div class="h-px flex-1 bg-zinc-800"></div>
+      </div>
+
+      <form id="email-signin-form" class="space-y-3">
+        <div>
+          <label for="login-email" class="mb-1 block text-xs font-semibold text-zinc-300">Admin Email</label>
+          <input id="login-email" type="email" required autocomplete="email" placeholder="you@example.com" class="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-amber-500 focus:outline-none" />
+        </div>
+        <div>
+          <label for="login-password" class="mb-1 block text-xs font-semibold text-zinc-300">Password</label>
+          <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-amber-500 focus:outline-none" />
+        </div>
+        <button id="email-signin-btn" type="submit" class="w-full rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-zinc-950 hover:bg-amber-400 active:scale-[0.99] transition">Sign In</button>
+      </form>
+
+      <p id="auth-error" class="mt-3 hidden rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"></p>
+    </div>
+  </div>
+
+  <!-- Access Denied View -->
+  <div id="denied-view" class="hidden min-h-screen items-center justify-center p-4">
+    <div class="glass-card w-full max-w-md rounded-3xl p-7 shadow-2xl">
+      <div class="flex items-center gap-3">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-400">
+          <i data-lucide="shield-alert" class="h-6 w-6"></i>
+        </div>
+        <div>
+          <h2 class="text-lg font-bold text-white">Access Denied</h2>
+          <p class="text-xs text-zinc-400">Admin access is restricted.</p>
+        </div>
+      </div>
+
+      <p class="mt-4 text-sm leading-relaxed text-zinc-300">
+        You're signed in as <strong id="denied-email" class="text-white"></strong>, which does not have administrator permission for SelahScroll.
+      </p>
+
+      <div class="mt-5 flex items-center justify-end">
+        <button id="denied-signout-btn" type="button" class="rounded-xl bg-zinc-800 border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-200 hover:bg-zinc-700 transition">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Dashboard View -->
+  <div id="dashboard-view" class="hidden min-h-screen flex-col">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-zinc-950">
+            <i data-lucide="shield-check" class="h-5 w-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="truncate text-base font-extrabold tracking-tight text-white sm:text-lg">SelahScroll Admin</h1>
+            <p id="admin-user-label" class="truncate text-xs text-zinc-400">Signed in</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="system-info-btn" type="button" title="System & Connection Info" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 transition">
+            <i data-lucide="info" class="h-3.5 w-3.5 text-amber-400"></i>
+            <span class="hidden sm:inline">Info</span>
+          </button>
+          <button id="refresh-all-btn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 transition">
+            <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
+            <span class="hidden sm:inline">Refresh</span>
+          </button>
+          <button id="signout-btn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 transition">
+            <i data-lucide="log-out" class="h-3.5 w-3.5"></i>
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 space-y-6">
+      <!-- KPI Row -->
+      <section class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs font-semibold text-zinc-400">
+            <span>Pending Reviews</span>
+            <i data-lucide="clock" class="h-4 w-4 text-amber-400"></i>
+          </div>
+          <p id="kpi-pending" class="mt-2 text-2xl font-extrabold text-amber-400">0</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs font-semibold text-zinc-400">
+            <span>Published Reviews</span>
+            <i data-lucide="star" class="h-4 w-4 text-emerald-400"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <p id="kpi-published" class="text-2xl font-extrabold text-white">0</p>
+            <span id="kpi-avg-rating" class="text-xs font-semibold text-emerald-400"></span>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs font-semibold text-zinc-400">
+            <span>Suggestions</span>
+            <i data-lucide="lightbulb" class="h-4 w-4 text-sky-400"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <p id="kpi-suggestions" class="text-2xl font-extrabold text-white">0</p>
+            <span id="kpi-new-suggestions" class="text-xs font-semibold text-sky-400"></span>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs font-semibold text-zinc-400">
+            <span>Synced Users</span>
+            <i data-lucide="users" class="h-4 w-4 text-violet-400"></i>
+          </div>
+          <p id="kpi-users" class="mt-2 text-2xl font-extrabold text-white">0</p>
+        </div>
+      </section>
+
+      <!-- Navigation Tabs + Search -->
+      <section class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="inline-flex rounded-2xl border border-zinc-800 bg-zinc-900/90 p-1">
+          <button id="tab-reviews" data-tab="reviews" type="button" class="tab-btn rounded-xl px-4 py-2 text-xs font-bold transition">Reviews</button>
+          <button id="tab-suggestions" data-tab="suggestions" type="button" class="tab-btn rounded-xl px-4 py-2 text-xs font-bold transition">Suggestions</button>
+          <button id="tab-users" data-tab="users" type="button" class="tab-btn rounded-xl px-4 py-2 text-xs font-bold transition">Users</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="filter-pills" class="flex flex-wrap items-center gap-1.5"></div>
+          <select id="user-sort-select" class="hidden rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 focus:border-amber-500 focus:outline-none">
+            <option value="recent">Sort: Last Synced</option>
+            <option value="xp">Sort: Highest XP</option>
+            <option value="chapters">Sort: Chapters Read</option>
+            <option value="streak">Sort: Longest Streak</option>
+          </select>
+          <div class="relative flex-1 sm:w-64 sm:flex-none">
+            <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500"></i>
+            <input id="search-input" type="search" placeholder="Search..." class="w-full rounded-xl border border-zinc-800 bg-zinc-900 py-2 pl-9 pr-3 text-xs text-white placeholder-zinc-500 focus:border-amber-500 focus:outline-none" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Content Container -->
+      <section id="content-area" class="space-y-3"></section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      getDocs,
+      doc,
+      updateDoc,
+      deleteDoc
+    } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBI37N7r_SZAfsS1zbLKUfMuuMUaUWzCpk",
+      authDomain: "selahscroll-ca606.firebaseapp.com",
+      projectId: "selahscroll-ca606",
+      storageBucket: "selahscroll-ca606.firebasestorage.app",
+      messagingSenderId: "8806881280",
+      appId: "1:8806881280:web:23a42b38aade0351aea0e5",
+      measurementId: "G-DMS96S85TD"
+    };
+
+    const app = initializeApp(FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const googleProvider = new GoogleAuthProvider();
+
+    const SUGGESTION_STATUSES = [
+      { id: "new", label: "New", badgeClass: "border-sky-500/35 bg-sky-500/15 text-sky-300" },
+      { id: "reviewing", label: "Reviewing", badgeClass: "border-amber-500/35 bg-amber-500/15 text-amber-300" },
+      { id: "planned", label: "Planned", badgeClass: "border-violet-500/35 bg-violet-500/15 text-violet-300" },
+      { id: "in_progress", label: "In Progress", badgeClass: "border-indigo-500/35 bg-indigo-500/15 text-indigo-300" },
+      { id: "completed", label: "Completed", badgeClass: "border-emerald-500/35 bg-emerald-500/15 text-emerald-300" },
+      { id: "declined", label: "Declined", badgeClass: "border-zinc-600 bg-zinc-800 text-zinc-400" }
+    ];
+
+    const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+    let idleTimer = null;
+
+    // App State
+    const state = {
+      user: null,
+      activeTab: "reviews",
+      reviewFilter: "all",
+      suggestionFilter: "all",
+      userSort: "recent",
+      search: "",
+      reviews: [],
+      suggestions: [],
+      users: [],
+      loadState: {
+        reviews: { status: "idle", error: "" },
+        suggestions: { status: "idle", error: "" },
+        users: { status: "idle", error: "" }
+      }
+    };
+
+    let pendingConfirmAction = null;
+
+    // DOM Elements
+    const authView = document.getElementById("auth-view");
+    const deniedView = document.getElementById("denied-view");
+    const dashboardView = document.getElementById("dashboard-view");
+    const authErrorEl = document.getElementById("auth-error");
+    const contentArea = document.getElementById("content-area");
+    const filterPills = document.getElementById("filter-pills");
+    const userSortSelect = document.getElementById("user-sort-select");
+    const searchInput = document.getElementById("search-input");
+    const toastEl = document.getElementById("toast");
+
+    // Utilities
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function normalizeSuggestionStatus(raw) {
+      if (raw === "reviewed") return "completed";
+      return SUGGESTION_STATUSES.some(s => s.id === raw) ? raw : "new";
+    }
+
+    function formatDate(ms) {
+      if (!ms || typeof ms !== "number") return "Unknown date";
+      try {
+        return new Date(ms).toLocaleString(undefined, {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          hour: "numeric",
+          minute: "2-digit"
+        });
+      } catch {
+        return "Unknown date";
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      toastEl.textContent = msg;
+      toastEl.className = `fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border px-4 py-3 text-sm font-medium shadow-2xl transition-all ${
+        isError
+          ? "border-rose-500/40 bg-rose-950/95 text-rose-100"
+          : "border-zinc-700 bg-zinc-900/95 text-zinc-100"
+      }`;
+      toastEl.classList.remove("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 3200);
+    }
+
+    function copyText(text, label = "Copied") {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(`${label} copied!`)).catch(() => fallbackCopy(text, label));
+      } else {
+        fallbackCopy(text, label);
+      }
+    }
+
+    function fallbackCopy(text, label) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(`${label} copied!`);
+      } catch {
+        showToast("Could not copy to clipboard.", true);
+      }
+    }
+
+    function openConfirm({ title, message, confirmLabel = "Delete", onConfirm }) {
+      document.getElementById("confirm-title").textContent = title;
+      document.getElementById("confirm-message").textContent = message;
+      document.getElementById("confirm-ok-btn").textContent = confirmLabel;
+      pendingConfirmAction = onConfirm;
+      const modal = document.getElementById("confirm-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      refreshIcons();
+    }
+
+    function closeConfirm() {
+      pendingConfirmAction = null;
+      const modal = document.getElementById("confirm-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+      }
+    }
+
+    function showView(name) {
+      authView.classList.add("hidden");
+      deniedView.classList.add("hidden");
+      deniedView.classList.remove("flex");
+      dashboardView.classList.add("hidden");
+      dashboardView.classList.remove("flex");
+
+      if (name === "auth") {
+        authView.classList.remove("hidden");
+      } else if (name === "denied") {
+        deniedView.classList.remove("hidden");
+        deniedView.classList.add("flex");
+      } else if (name === "dashboard") {
+        dashboardView.classList.remove("hidden");
+        dashboardView.classList.add("flex");
+      }
+      refreshIcons();
+    }
+
+    // Inactivity Auto Sign-Out
+    function resetIdleTimer() {
+      if (idleTimer) clearTimeout(idleTimer);
+      if (!state.user) return;
+      idleTimer = setTimeout(async () => {
+        if (!state.user) return;
+        try {
+          await signOut(auth);
+          showToast("Signed out after 30 minutes of inactivity.");
+        } catch {}
+      }, IDLE_TIMEOUT_MS);
+    }
+
+    ["click", "keydown", "mousemove", "touchstart", "scroll"].forEach(evt => {
+      window.addEventListener(evt, resetIdleTimer, { passive: true });
+    });
+
+    // Independent Data Fetching
+    async function fetchReviews() {
+      state.loadState.reviews = { status: "loading", error: "" };
+      try {
+        const snap = await getDocs(collection(db, "reviews"));
+        state.reviews = snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        state.loadState.reviews = { status: "ready", error: "" };
+      } catch (err) {
+        state.loadState.reviews = { status: "error", error: err?.code || err?.message || "Failed to load reviews" };
+        throw err;
+      }
+    }
+
+    async function fetchSuggestions() {
+      state.loadState.suggestions = { status: "loading", error: "" };
+      try {
+        const snap = await getDocs(collection(db, "suggestions"));
+        state.suggestions = snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        state.loadState.suggestions = { status: "ready", error: "" };
+      } catch (err) {
+        state.loadState.suggestions = { status: "error", error: err?.code || err?.message || "Failed to load suggestions" };
+        throw err;
+      }
+    }
+
+    async function fetchUsers() {
+      state.loadState.users = { status: "loading", error: "" };
+      try {
+        const snap = await getDocs(collection(db, "users"));
+        state.users = snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        state.loadState.users = { status: "ready", error: "" };
+      } catch (err) {
+        state.loadState.users = { status: "error", error: err?.code || err?.message || "Failed to load users" };
+        throw err;
+      }
+    }
+
+    async function loadAllData() {
+      if (!state.user) return;
+      state.loadState.reviews = { status: "loading", error: "" };
+      state.loadState.suggestions = { status: "loading", error: "" };
+      state.loadState.users = { status: "loading", error: "" };
+      showView("dashboard");
+      renderDashboard();
+
+      const results = await Promise.allSettled([
+        fetchReviews(),
+        fetchSuggestions(),
+        fetchUsers()
+      ]);
+
+      const allDenied = results.every(
+        r => r.status === "rejected" && r.reason && r.reason.code === "permission-denied"
+      );
+
+      if (allDenied) {
+        document.getElementById("denied-email").textContent = state.user.email || "this account";
+        showView("denied");
+        return;
+      }
+
+      renderDashboard();
+    }
+
+    // Actions
+    async function toggleReviewStatus(reviewId, currentStatus) {
+      const nextStatus = currentStatus === "published" ? "pending" : "published";
+      try {
+        await updateDoc(doc(db, "reviews", reviewId), { status: nextStatus });
+        const item = state.reviews.find(r => r.id === reviewId);
+        if (item) item.status = nextStatus;
+        renderDashboard();
+        showToast(nextStatus === "published" ? "Review published live!" : "Review moved back to pending.");
+      } catch (err) {
+        showToast(err?.code === "permission-denied" ? "Permission denied—check admin Firestore rules." : "Could not update review.", true);
+      }
+    }
+
+    function requestDeleteReview(reviewId) {
+      const item = state.reviews.find(r => r.id === reviewId);
+      openConfirm({
+        title: "Delete Review?",
+        message: `Permanently delete the review from "${item?.author || reviewId}"? This cannot be undone.`,
+        confirmLabel: "Delete Review",
+        onConfirm: async () => {
+          try {
+            await deleteDoc(doc(db, "reviews", reviewId));
+            state.reviews = state.reviews.filter(r => r.id !== reviewId);
+            renderDashboard();
+            showToast("Review deleted.");
+          } catch {
+            showToast("Could not delete review.", true);
+          }
+        }
+      });
+    }
+
+    async function updateSuggestionStatus(sugId, nextStatus) {
+      try {
+        await updateDoc(doc(db, "suggestions", sugId), { status: nextStatus });
+        const item = state.suggestions.find(s => s.id === sugId);
+        if (item) item.status = nextStatus;
+        renderDashboard();
+        const label = SUGGESTION_STATUSES.find(s => s.id === nextStatus)?.label || nextStatus;
+        showToast(`Suggestion marked as ${label}.`);
+      } catch (err) {
+        showToast(err?.code === "permission-denied" ? "Permission denied—check admin Firestore rules." : "Could not update suggestion.", true);
+      }
+    }
+
+    async function saveSuggestionNote(sugId, noteText) {
+      try {
+        const clean = noteText.trim();
+        await updateDoc(doc(db, "suggestions", sugId), { adminNote: clean });
+        const item = state.suggestions.find(s => s.id === sugId);
+        if (item) item.adminNote = clean;
+        renderDashboard();
+        showToast(clean ? "Admin note saved." : "Admin note cleared.");
+      } catch {
+        showToast("Could not save admin note.", true);
+      }
+    }
+
+    function requestDeleteSuggestion(sugId) {
+      const item = state.suggestions.find(s => s.id === sugId);
+      openConfirm({
+        title: "Delete Suggestion?",
+        message: `Permanently delete this suggestion from "${item?.author || "Reader"}"?`,
+        confirmLabel: "Delete Suggestion",
+        onConfirm: async () => {
+          try {
+            await deleteDoc(doc(db, "suggestions", sugId));
+            state.suggestions = state.suggestions.filter(s => s.id !== sugId);
+            renderDashboard();
+            showToast("Suggestion deleted.");
+          } catch {
+            showToast("Could not delete suggestion.", true);
+          }
+        }
+      });
+    }
+
+    function requestDeleteUser(uid) {
+      openConfirm({
+        title: "Delete User Firestore Data?",
+        message: `This deletes user "${uid}"'s top-level Firestore document only. It does NOT automatically delete their Firebase Authentication login account or any subcollections.`,
+        confirmLabel: "Delete User Data",
+        onConfirm: async () => {
+          try {
+            await deleteDoc(doc(db, "users", uid));
+            state.users = state.users.filter(u => u.id !== uid);
+            renderDashboard();
+            showToast("User Firestore document deleted.");
+          } catch {
+            showToast("Could not delete user data.", true);
+          }
+        }
+      });
+    }
+
+    function openUserModal(uid) {
+      const u = state.users.find(x => x.id === uid);
+      if (!u) return;
+      const st = u.state || {};
+      const liked = Array.isArray(st.liked) ? st.liked : [];
+      const saved = Array.isArray(st.saved) ? st.saved : [];
+      const explored = Array.isArray(st.explored) ? st.explored : [];
+      const memorized = Array.isArray(st.memorized) ? st.memorized : [];
+      const chapters = Array.isArray(st.chaptersCompleted) ? st.chaptersCompleted : [];
+      const notes = st.notes && typeof st.notes === "object" ? Object.entries(st.notes) : [];
+
+      document.getElementById("user-modal-uid").textContent = uid;
+      document.getElementById("user-modal-body").innerHTML = `
+        <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          <div class="rounded-xl border border-zinc-800 bg-zinc-950 p-3">
+            <div class="text-[11px] text-zinc-400">XP</div>
+            <div class="mt-0.5 text-lg font-bold text-white">${Number(st.xp) || 0}</div>
+          </div>
+          <div class="rounded-xl border border-zinc-800 bg-zinc-950 p-3">
+            <div class="text-[11px] text-zinc-400">Streak</div>
+            <div class="mt-0.5 text-lg font-bold text-white">${Number(st.streak) || 1} day(s)</div>
+          </div>
+          <div class="rounded-xl border border-zinc-800 bg-zinc-950 p-3">
+            <div class="text-[11px] text-zinc-400">Chapters Read</div>
+            <div class="mt-0.5 text-lg font-bold text-white">${chapters.length}</div>
+          </div>
+          <div class="rounded-xl border border-zinc-800 bg-zinc-950 p-3">
+            <div class="text-[11px] text-zinc-400">Liked Books</div>
+            <div class="mt-0.5 text-lg font-bold text-white">${liked.length}</div>
+          </div>
+          <div class="rounded-xl border border-zinc-800 bg-zinc-950 p-3">
+            <div class="text-[11px] text-zinc-400">Saved Books</div>
+            <div class="mt-0.5 text-lg font-bold text-white">${saved.length}</div>
+          </div>
+          <div class="rounded-xl border border-zinc-800 bg-zinc-950 p-3">
+            <div class="text-[11px] text-zinc-400">Explored / Memorized</div>
+            <div class="mt-0.5 text-lg font-bold text-white">${explored.length} / ${memorized.length}</div>
+          </div>
+        </div>
+        <div class="rounded-xl border border-zinc-800 bg-zinc-950 p-3.5 text-xs space-y-1">
+          <div><span class="text-zinc-400">Last Synced:</span> <span class="text-zinc-200">${formatDate(u.updatedAt)}</span></div>
+          <div><span class="text-zinc-400">Last Read:</span> <span class="text-zinc-200">${st.lastRead ? escapeHtml(JSON.stringify(st.lastRead)) : "None"}</span></div>
+        </div>
+        <div>
+          <h4 class="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-400">Book Notes (${notes.length})</h4>
+          ${
+            notes.length
+              ? `<div class="space-y-2">${notes.map(([bookId, val]) => `
+                  <div class="rounded-xl border border-zinc-800 bg-zinc-950 p-3 text-xs">
+                    <div class="font-bold text-amber-300">Book #${escapeHtml(bookId)}</div>
+                    <p class="mt-1 whitespace-pre-wrap text-zinc-300">${escapeHtml(val)}</p>
+                  </div>`).join("")}</div>`
+              : `<p class="text-xs italic text-zinc-500">No saved book notes.</p>`
+          }
+        </div>
+      `;
+      const modal = document.getElementById("user-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      refreshIcons();
+    }
+
+    function openInfoModal() {
+      const statusBadge = (st) => {
+        if (st.status === "ready") return '<span class="text-emerald-400 font-semibold">Connected</span>';
+        if (st.status === "loading") return '<span class="text-amber-400 font-semibold">Loading…</span>';
+        if (st.status === "error") return `<span class="text-rose-400 font-semibold">Error (${escapeHtml(st.error)})</span>`;
+        return '<span class="text-zinc-400">Idle</span>';
+      };
+
+      document.getElementById("info-modal-body").innerHTML = `
+        <div class="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5">
+          <span class="text-zinc-400">Admin Email</span>
+          <span class="font-semibold text-white">${escapeHtml(state.user?.email || "—")}</span>
+        </div>
+        <div class="flex items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5">
+          <span class="text-zinc-400">Admin UID</span>
+          <button id="info-copy-uid-btn" type="button" class="truncate font-mono font-semibold text-amber-300 hover:underline">${escapeHtml(state.user?.uid || "—")}</button>
+        </div>
+        <div class="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5">
+          <span class="text-zinc-400">Firebase Project</span>
+          <span class="font-mono font-semibold text-zinc-200">${escapeHtml(FIREBASE_CONFIG.projectId)}</span>
+        </div>
+        <div class="rounded-xl border border-zinc-800 bg-zinc-950 p-3.5 space-y-1.5">
+          <div class="font-bold text-zinc-300 mb-1">Collection Status</div>
+          <div class="flex justify-between"><span class="text-zinc-400">Reviews</span>${statusBadge(state.loadState.reviews)}</div>
+          <div class="flex justify-between"><span class="text-zinc-400">Suggestions</span>${statusBadge(state.loadState.suggestions)}</div>
+          <div class="flex justify-between"><span class="text-zinc-400">Users</span>${statusBadge(state.loadState.users)}</div>
+        </div>
+        <div class="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5">
+          <span class="text-zinc-400">Idle Auto Sign-Out</span>
+          <span class="font-semibold text-zinc-200">30 minutes</span>
+        </div>
+      `;
+
+      document.getElementById("info-copy-uid-btn")?.addEventListener("click", () => {
+        if (state.user?.uid) copyText(state.user.uid, "Admin UID");
+      });
+
+      const modal = document.getElementById("info-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      refreshIcons();
+    }
+
+    // Rendering
+    function renderKPIs() {
+      const pending = state.reviews.filter(r => r.status !== "published").length;
+      const publishedList = state.reviews.filter(r => r.status === "published");
+      const published = publishedList.length;
+      const avg = published
+        ? (publishedList.reduce((acc, r) => acc + (Number(r.rating) || 0), 0) / published).toFixed(1)
+        : "";
+      const newSug = state.suggestions.filter(s => normalizeSuggestionStatus(s.status) === "new").length;
+
+      document.getElementById("kpi-pending").textContent = state.loadState.reviews.status === "error" ? "—" : String(pending);
+      document.getElementById("kpi-published").textContent = state.loadState.reviews.status === "error" ? "—" : String(published);
+      document.getElementById("kpi-avg-rating").textContent = avg ? `★ ${avg} avg` : "";
+      document.getElementById("kpi-suggestions").textContent = state.loadState.suggestions.status === "error" ? "—" : String(state.suggestions.length);
+      document.getElementById("kpi-new-suggestions").textContent = newSug ? `${newSug} new` : "";
+      document.getElementById("kpi-users").textContent = state.loadState.users.status === "error" ? "—" : String(state.users.length);
+    }
+
+    function renderTabsAndFilters() {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `tab-btn rounded-xl px-4 py-2 text-xs font-bold transition ${
+          active
+            ? "bg-amber-500 text-zinc-950 shadow"
+            : "text-zinc-400 hover:text-white"
+        }`;
+      });
+
+      userSortSelect.classList.toggle("hidden", state.activeTab !== "users");
+
+      if (state.activeTab === "reviews") {
+        const pills = [
+          { id: "all", label: `All (${state.reviews.length})` },
+          { id: "pending", label: `Pending (${state.reviews.filter(r => r.status !== "published").length})` },
+          { id: "published", label: `Published (${state.reviews.filter(r => r.status === "published").length})` }
+        ];
+        filterPills.innerHTML = pills.map(p => `
+          <button type="button" data-filter="${p.id}" class="filter-pill rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+            state.reviewFilter === p.id
+              ? "border-amber-500/50 bg-amber-500/15 text-amber-300"
+              : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200"
+          }">${p.label}</button>
+        `).join("");
+        searchInput.placeholder = "Search reviews by author or text...";
+      } else if (state.activeTab === "suggestions") {
+        const pills = [
+          { id: "all", label: `All (${state.suggestions.length})` },
+          ...SUGGESTION_STATUSES.map(st => ({
+            id: st.id,
+            label: `${st.label} (${state.suggestions.filter(s => normalizeSuggestionStatus(s.status) === st.id).length})`
+          }))
+        ];
+        filterPills.innerHTML = pills.map(p => `
+          <button type="button" data-filter="${p.id}" class="filter-pill rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
+            state.suggestionFilter === p.id
+              ? "border-sky-500/50 bg-sky-500/15 text-sky-300"
+              : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200"
+          }">${p.label}</button>
+        `).join("");
+        searchInput.placeholder = "Search suggestions or admin notes...";
+      } else {
+        filterPills.innerHTML = "";
+        searchInput.placeholder = "Search users by UID...";
+      }
+    }
+
+    function renderCollectionStatusGuard(key, retryAction) {
+      const st = state.loadState[key];
+      if (st.status === "loading") {
+        contentArea.innerHTML = `
+          <div class="glass-card flex items-center justify-center gap-2.5 rounded-2xl py-12 text-sm text-zinc-400">
+            <i data-lucide="loader-2" class="h-4 w-4 animate-spin text-amber-400"></i>
+            <span>Loading ${key}...</span>
+          </div>`;
+        return true;
+      }
+      if (st.status === "error") {
+        contentArea.innerHTML = `
+          <div class="glass-card flex flex-col items-center justify-center gap-3 rounded-2xl border-rose-500/30 p-8 text-center">
+            <i data-lucide="alert-circle" class="h-6 w-6 text-rose-400"></i>
+            <div>
+              <p class="text-sm font-bold text-white">Could not load ${key}</p>
+              <p class="mt-1 text-xs text-zinc-400">${escapeHtml(st.error)}</p>
+            </div>
+            <button type="button" data-action="${retryAction}" class="rounded-xl bg-zinc-800 border border-zinc-700 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-700 transition">Retry ${key}</button>
+          </div>`;
+        return true;
+      }
+      return false;
+    }
+
+    function renderReviewsList() {
+      if (renderCollectionStatusGuard("reviews", "retry-reviews")) return;
+      const q = state.search.trim().toLowerCase();
+      const filtered = state.reviews.filter(r => {
+        if (state.reviewFilter === "pending" && r.status === "published") return false;
+        if (state.reviewFilter === "published" && r.status !== "published") return false;
+        if (!q) return true;
+        return (
+          (r.author || "").toLowerCase().includes(q) ||
+          (r.text || "").toLowerCase().includes(q) ||
+          (r.uid || r.id || "").toLowerCase().includes(q)
+        );
+      });
+
+      if (!filtered.length) {
+        contentArea.innerHTML = `<div class="glass-card rounded-2xl p-10 text-center text-sm text-zinc-400">No reviews match this filter.</div>`;
+        return;
+      }
+
+      contentArea.innerHTML = filtered.map(r => {
+        const isPub = r.status === "published";
+        const rating = Math.max(1, Math.min(5, Number(r.rating) || 5));
+        const stars = "★".repeat(rating) + "☆".repeat(5 - rating);
+        return `
+          <article class="glass-card rounded-2xl p-4 sm:p-5 transition hover:border-zinc-600">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div class="min-w-0 flex-1 space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-bold text-white">${escapeHtml(r.author || "Reader")}</span>
+                  <span class="text-sm tracking-tight text-amber-400">${stars}</span>
+                  <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                    isPub
+                      ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
+                      : "border-amber-500/35 bg-amber-500/15 text-amber-300"
+                  }">${isPub ? "Published" : "Pending"}</span>
+                </div>
+                <p class="whitespace-pre-wrap break-words text-sm leading-relaxed text-zinc-200">${r.text ? escapeHtml(r.text) : '<span class="italic text-zinc-500">Star rating only (no written comment)</span>'}</p>
+                <div class="flex flex-wrap items-center gap-3 text-[11px] text-zinc-500">
+                  <span>${formatDate(r.createdAt)}</span>
+                  <button type="button" data-copy="${escapeHtml(r.uid || r.id)}" class="hover:text-zinc-300 transition">UID: ${escapeHtml((r.uid || r.id || "").slice(0, 12))}…</button>
+                </div>
+              </div>
+
+              <div class="flex shrink-0 items-center gap-2">
+                <button type="button" data-action="toggle-review" data-id="${escapeHtml(r.id)}" data-status="${escapeHtml(r.status || "pending")}" class="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                  isPub
+                    ? "border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
+                    : "bg-emerald-500 text-zinc-950 hover:bg-emerald-400"
+                }">
+                  <i data-lucide="${isPub ? "eye-off" : "check-circle-2"}" class="h-3.5 w-3.5"></i>
+                  ${isPub ? "Set Pending" : "Publish"}
+                </button>
+                <button type="button" data-action="delete-review" data-id="${escapeHtml(r.id)}" title="Delete review" class="inline-flex items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 p-2 text-zinc-400 hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 transition">
+                  <i data-lucide="trash-2" class="h-4 w-4"></i>
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderSuggestionsList() {
+      if (renderCollectionStatusGuard("suggestions", "retry-suggestions")) return;
+      const q = state.search.trim().toLowerCase();
+      const filtered = state.suggestions.filter(s => {
+        const normStatus = normalizeSuggestionStatus(s.status);
+        if (state.suggestionFilter !== "all" && normStatus !== state.suggestionFilter) return false;
+        if (!q) return true;
+        return (
+          (s.author || "").toLowerCase().includes(q) ||
+          (s.text || "").toLowerCase().includes(q) ||
+          (s.adminNote || "").toLowerCase().includes(q) ||
+          (s.uid || "").toLowerCase().includes(q)
+        );
+      });
+
+      if (!filtered.length) {
+        contentArea.innerHTML = `<div class="glass-card rounded-2xl p-10 text-center text-sm text-zinc-400">No suggestions match this filter.</div>`;
+        return;
+      }
+
+      contentArea.innerHTML = filtered.map(s => {
+        const normStatus = normalizeSuggestionStatus(s.status);
+        const meta = SUGGESTION_STATUSES.find(x => x.id === normStatus) || SUGGESTION_STATUSES[0];
+        return `
+          <article class="glass-card rounded-2xl p-4 sm:p-5 transition hover:border-zinc-600 space-y-3">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div class="min-w-0 flex-1 space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-bold text-white">${escapeHtml(s.author || "Reader")}</span>
+                  <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${meta.badgeClass}">${meta.label}</span>
+                </div>
+                <p class="whitespace-pre-wrap break-words text-sm leading-relaxed text-zinc-200">${escapeHtml(s.text || "")}</p>
+                <div class="flex flex-wrap items-center gap-3 text-[11px] text-zinc-500">
+                  <span>${formatDate(s.createdAt)}</span>
+                  <button type="button" data-copy="${escapeHtml(s.uid || "")}" class="hover:text-zinc-300 transition">UID: ${escapeHtml((s.uid || "").slice(0, 12))}…</button>
+                </div>
+              </div>
+
+              <div class="flex shrink-0 items-center gap-2">
+                <select data-action="change-suggestion-status" data-id="${escapeHtml(s.id)}" class="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-100 focus:border-sky-500 focus:outline-none">
+                  ${SUGGESTION_STATUSES.map(opt => `<option value="${opt.id}" ${opt.id === normStatus ? "selected" : ""}>${opt.label}</option>`).join("")}
+                </select>
+                <button type="button" data-action="delete-suggestion" data-id="${escapeHtml(s.id)}" title="Delete suggestion" class="inline-flex items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 p-2 text-zinc-400 hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 transition">
+                  <i data-lucide="trash-2" class="h-4 w-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-2 border-t border-zinc-800/80 pt-3 sm:flex-row sm:items-center">
+              <input type="text" data-note-input="${escapeHtml(s.id)}" value="${escapeHtml(s.adminNote || "")}" placeholder="Add optional private admin note..." class="flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-200 placeholder-zinc-500 focus:border-sky-500 focus:outline-none" />
+              <button type="button" data-action="save-suggestion-note" data-id="${escapeHtml(s.id)}" class="shrink-0 rounded-xl border border-zinc-700 bg-zinc-800 px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-700 transition">Save Note</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderUsersList() {
+      if (renderCollectionStatusGuard("users", "retry-users")) return;
+      const q = state.search.trim().toLowerCase();
+      const filtered = state.users
+        .filter(u => !q || (u.id || "").toLowerCase().includes(q))
+        .slice()
+        .sort((a, b) => {
+          const sa = a.state || {};
+          const sb = b.state || {};
+          if (state.userSort === "xp") return (Number(sb.xp) || 0) - (Number(sa.xp) || 0);
+          if (state.userSort === "chapters") {
+            const ca = Array.isArray(sa.chaptersCompleted) ? sa.chaptersCompleted.length : 0;
+            const cb = Array.isArray(sb.chaptersCompleted) ? sb.chaptersCompleted.length : 0;
+            return cb - ca;
+          }
+          if (state.userSort === "streak") return (Number(sb.streak) || 1) - (Number(sa.streak) || 1);
+          return (b.updatedAt || 0) - (a.updatedAt || 0);
+        });
+
+      if (!filtered.length) {
+        contentArea.innerHTML = `<div class="glass-card rounded-2xl p-10 text-center text-sm text-zinc-400">No users found.</div>`;
+        return;
+      }
+
+      contentArea.innerHTML = filtered.map(u => {
+        const st = u.state || {};
+        const xp = Number(st.xp) || 0;
+        const streak = Number(st.streak) || 1;
+        const likedCount = Array.isArray(st.liked) ? st.liked.length : 0;
+        const savedCount = Array.isArray(st.saved) ? st.saved.length : 0;
+        const chCount = Array.isArray(st.chaptersCompleted) ? st.chaptersCompleted.length : 0;
+        const notesCount = st.notes && typeof st.notes === "object" ? Object.keys(st.notes).length : 0;
+        const isSelf = state.user && u.id === state.user.uid;
+
+        return `
+          <article class="glass-card rounded-2xl p-4 sm:p-5 transition hover:border-zinc-600">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div class="min-w-0 flex-1 space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" data-copy="${escapeHtml(u.id)}" class="truncate font-mono text-xs font-bold text-amber-300 hover:underline">${escapeHtml(u.id)}</button>
+                  ${isSelf ? '<span class="rounded-full border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[10px] font-bold text-violet-300">You</span>' : ""}
+                </div>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-300">
+                  <span><strong class="text-white">${xp}</strong> XP</span>
+                  <span><strong class="text-white">${streak}</strong> day streak</span>
+                  <span>${likedCount} liked</span>
+                  <span>${savedCount} saved</span>
+                  <span>${chCount} chapters read</span>
+                  <span>${notesCount} notes</span>
+                </div>
+                <p class="text-[11px] text-zinc-500">Last synced: ${formatDate(u.updatedAt)}</p>
+              </div>
+
+              <div class="flex flex-wrap shrink-0 items-center gap-2">
+                <button type="button" data-action="view-user" data-id="${escapeHtml(u.id)}" class="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 transition">Details</button>
+                <button type="button" data-copy="${escapeHtml(u.id)}" class="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 transition">Copy UID</button>
+                <button type="button" data-action="delete-user" data-id="${escapeHtml(u.id)}" class="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20 transition">
+                  <i data-lucide="user-x" class="h-3.5 w-3.5"></i>
+                  Delete Data
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderDashboard() {
+      renderKPIs();
+      renderTabsAndFilters();
+      if (state.activeTab === "reviews") renderReviewsList();
+      else if (state.activeTab === "suggestions") renderSuggestionsList();
+      else renderUsersList();
+      refreshIcons();
+    }
+
+    // Event Listeners
+    document.getElementById("google-signin-btn").addEventListener("click", async () => {
+      authErrorEl.classList.add("hidden");
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) {
+          await signInWithRedirect(auth, googleProvider);
+        } else {
+          authErrorEl.textContent = err?.message || "Google sign-in failed.";
+          authErrorEl.classList.remove("hidden");
+        }
+      }
+    });
+
+    document.getElementById("email-signin-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      authErrorEl.classList.add("hidden");
+      const email = document.getElementById("login-email").value.trim();
+      const pass = document.getElementById("login-password").value;
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        authErrorEl.textContent = err?.message || "Invalid email or password.";
+        authErrorEl.classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("signout-btn").addEventListener("click", () => signOut(auth));
+    document.getElementById("denied-signout-btn").addEventListener("click", () => signOut(auth));
+    document.getElementById("refresh-all-btn").addEventListener("click", () => loadAllData());
+    document.getElementById("system-info-btn").addEventListener("click", openInfoModal);
+
+    document.getElementById("user-modal-close-btn").addEventListener("click", () => {
+      const m = document.getElementById("user-modal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    });
+    document.getElementById("info-modal-close-btn").addEventListener("click", () => {
+      const m = document.getElementById("info-modal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    });
+
+    document.getElementById("confirm-cancel-btn").addEventListener("click", closeConfirm);
+    document.getElementById("confirm-ok-btn").addEventListener("click", async () => {
+      const fn = pendingConfirmAction;
+      closeConfirm();
+      if (typeof fn === "function") await fn();
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.activeTab = btn.dataset.tab;
+        state.search = "";
+        searchInput.value = "";
+        renderDashboard();
+      });
+    });
+
+    filterPills.addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter-pill");
+      if (!btn) return;
+      if (state.activeTab === "reviews") state.reviewFilter = btn.dataset.filter;
+      else if (state.activeTab === "suggestions") state.suggestionFilter = btn.dataset.filter;
+      renderDashboard();
+    });
+
+    userSortSelect.addEventListener("change", (e) => {
+      state.userSort = e.target.value;
+      renderDashboard();
+    });
+
+    searchInput.addEventListener("input", (e) => {
+      state.search = e.target.value;
+      renderDashboard();
+    });
+
+    contentArea.addEventListener("change", (e) => {
+      const select = e.target.closest("select[data-action='change-suggestion-status']");
+      if (!select) return;
+      updateSuggestionStatus(select.dataset.id, select.value);
+    });
+
+    contentArea.addEventListener("click", async (e) => {
+      const copyBtn = e.target.closest("[data-copy]");
+      if (copyBtn) {
+        copyText(copyBtn.dataset.copy, "UID");
+        return;
+      }
+      const actionBtn = e.target.closest("button[data-action]");
+      if (!actionBtn) return;
+      const { action, id, status } = actionBtn.dataset;
+      if (action === "toggle-review") toggleReviewStatus(id, status);
+      else if (action === "delete-review") requestDeleteReview(id);
+      else if (action === "save-suggestion-note") {
+        const input = contentArea.querySelector(`input[data-note-input="${CSS.escape(id)}"]`);
+        saveSuggestionNote(id, input ? input.value : "");
+      }
+      else if (action === "delete-suggestion") requestDeleteSuggestion(id);
+      else if (action === "view-user") openUserModal(id);
+      else if (action === "delete-user") requestDeleteUser(id);
+      else if (action === "retry-reviews") {
+        await fetchReviews().catch(() => {});
+        renderDashboard();
+      } else if (action === "retry-suggestions") {
+        await fetchSuggestions().catch(() => {});
+        renderDashboard();
+      } else if (action === "retry-users") {
+        await fetchUsers().catch(() => {});
+        renderDashboard();
+      }
+    });
+
+    getRedirectResult(auth).catch(() => {});
+
+    onAuthStateChanged(auth, (user) => {
+      state.user = user || null;
+      if (!user) {
+        if (idleTimer) clearTimeout(idleTimer);
+        state.reviews = [];
+        state.suggestions = [];
+        state.users = [];
+        showView("auth");
+      } else {
+        document.getElementById("admin-user-label").textContent = user.email || user.uid;
+        resetIdleTimer();
+        loadAllData();
+      }
+    });
+
+    refreshIcons();
+  </script>
+</body>
+</html>
