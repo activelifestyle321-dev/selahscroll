@@ -1,7 +1,13 @@
-const APP_CACHE = "selah-app-v1";
+const APP_CACHE = "selah-app-v2";
 const CHAPTER_CACHE = "selah-chapters-v1";
 const BIBLE_PACK_CACHE = "selah-bibles-v1";
 const SHELL_FILES = ["./", "./index.html", "./manifest.json"];
+const SHELL_HOSTS = new Set([
+  self.location.hostname,
+  "cdn.tailwindcss.com",
+  "fonts.googleapis.com",
+  "fonts.gstatic.com"
+]);
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
@@ -44,7 +50,7 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     fetch(req)
       .then((res) => {
-        if (res.ok && url.origin === self.location.origin) {
+        if ((res.ok || res.type === "opaque") && SHELL_HOSTS.has(url.hostname)) {
           const copy = res.clone();
           e.waitUntil(
             caches.open(APP_CACHE).then((c) => c.put(req, copy))
