@@ -4,15 +4,7 @@ const BIBLE_PACK_CACHE = "selah-bibles-v1";
 const SHELL_FILES = [
   "./",
   "./index.html",
-  "./manifest.json",
-  "./images/creation.jpg",
-  "./images/desert.jpg",
-  "./images/temple.jpg",
-  "./images/night.jpg",
-  "./images/scroll.jpg",
-  "./images/olive.jpg",
-  "./images/sea.jpg",
-  "./images/clouds.jpg"
+  "./manifest.json"
 ];
 const STATIC_HOSTS = new Set([
   "cdn.tailwindcss.com",
