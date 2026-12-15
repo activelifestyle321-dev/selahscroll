@@ -1,19 +1,34 @@
-const APP_CACHE = "selah-app-v12";
+const APP_CACHE = "selah-app-v13";
 const CHAPTER_CACHE = "selah-chapters-v1";
 const BIBLE_PACK_CACHE = "selah-bibles-v1";
-const SHELL_FILES = ["./", "./index.html", "./manifest.json"];
-const SHELL_HOSTS = new Set([
-  self.location.hostname,
+const SHELL_FILES = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./images/creation.jpg",
+  "./images/desert.jpg",
+  "./images/temple.jpg",
+  "./images/night.jpg",
+  "./images/scroll.jpg",
+  "./images/olive.jpg",
+  "./images/sea.jpg",
+  "./images/clouds.jpg"
+];
+const STATIC_HOSTS = new Set([
   "cdn.tailwindcss.com",
   "fonts.googleapis.com",
-  "fonts.gstatic.com"
+  "fonts.gstatic.com",
+  "www.gstatic.com"
 ]);
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(
-    caches.open(APP_CACHE).then((cache) => cache.addAll(SHELL_FILES))
-  );
-  self.skipWaiting();
+  e.waitUntil((async () => {
+    const cache = await caches.open(APP_CACHE);
+    await Promise.all(SHELL_FILES.map(async (path) => {
+      try { await cache.add(path); } catch (err) {}
+    }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (e) => {
@@ -25,39 +40,65 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+function isPrivateHost(hostname) {
+  if (hostname.endsWith(".workers.dev")) return true;
+  if (hostname.endsWith(".googleapis.com") && hostname !== "fonts.googleapis.com") return true;
+  if (hostname.endsWith(".google.com")) return true;
+  if (hostname.endsWith(".firebaseio.com")) return true;
+  if (hostname.endsWith(".cloudfunctions.net")) return true;
+  if (hostname === "paypal.com" || hostname.endsWith(".paypal.com")) return true;
+  if (hostname.endsWith("wikipedia.org")) return true;
+  if (hostname === "raw.githubusercontent.com") return true;
+  return false;
+}
+
+function canStore(res, allowOpaque) {
+  if (!res) return false;
+  if (res.ok && (res.type === "basic" || res.type === "cors")) return true;
+  return allowOpaque && res.type === "opaque";
+}
+
+async function staleWhileRevalidate(req, cacheName, allowOpaque) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(req, { ignoreSearch: true });
+  const refreshing = fetch(req).then((res) => {
+    if (canStore(res, allowOpaque)) cache.put(req, res.clone());
+    return res;
+  }).catch(() => null);
+  if (cached) return cached;
+  const res = await refreshing;
+  if (res) return res;
+  return cache.match(req);
+}
+
+async function cacheFirst(req, cacheName) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(req, { ignoreSearch: true });
+  if (cached) return cached;
+  const res = await fetch(req);
+  if (canStore(res, false)) cache.put(req, res.clone());
+  return res;
+}
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-
-  if (url.hostname.endsWith(".workers.dev")) return;
+  if (url.protocol !== "http:" && url.protocol !== "https:") return;
+  if (url.pathname.endsWith("/sw.js")) return;
+  if (isPrivateHost(url.hostname)) return;
 
   if (url.hostname === "bible-api.com") {
-    e.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            e.waitUntil(caches.open(CHAPTER_CACHE).then((c) => c.put(req, copy)));
-          }
-          return res;
-        })
-        .catch(() => caches.match(req))
-    );
+    e.respondWith(staleWhileRevalidate(req, CHAPTER_CACHE, false));
     return;
   }
 
-  e.respondWith(
-    fetch(req)
-      .then((res) => {
-        if ((res.ok || res.type === "opaque") && SHELL_HOSTS.has(url.hostname)) {
-          const copy = res.clone();
-          e.waitUntil(
-            caches.open(APP_CACHE).then((c) => c.put(req, copy))
-          );
-        }
-        return res;
-      })
-      .catch(() => caches.match(req))
-  );
+  if (url.origin === self.location.origin && /\.(?:png|jpe?g|webp|gif|svg|ico)$/i.test(url.pathname)) {
+    e.respondWith(cacheFirst(req, APP_CACHE));
+    return;
+  }
+
+  if (url.origin === self.location.origin || STATIC_HOSTS.has(url.hostname)) {
+    e.respondWith(staleWhileRevalidate(req, APP_CACHE, STATIC_HOSTS.has(url.hostname)));
+  }
 });
