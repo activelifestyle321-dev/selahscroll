@@ -1,10 +1,13 @@
-const APP_CACHE = "selah-app-v15";
+const APP_CACHE = "selah-app-v16";
 const CHAPTER_CACHE = "selah-chapters-v1";
 const BIBLE_PACK_CACHE = "selah-bibles-v1";
 const SHELL_FILES = [
   "./",
   "./index.html",
-  "./manifest.json"
+  "./manifest.json",
+  "./selah-study-modules.js",
+  "./bible-timeline.json",
+  "./bible-characters.json"
 ];
 const STATIC_HOSTS = new Set([
   "cdn.tailwindcss.com",
