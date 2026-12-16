@@ -111,13 +111,27 @@
     wrap.innerHTML =
       shell("study-notebook-drawer", "Study Notebook", "Your notes, verses, and questions") +
       shell("bible-timeline-drawer", "Bible Timeline", "Events, people, journeys, and periods") +
-      shell("character-explorer-drawer", "Character Explorer", "People of the biblical story");
+      shell("character-explorer-drawer", "Character Explorer", "People of the biblical story") +
+      `
+      <div id="character-detail-modal" class="hidden absolute inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="selah-anim-in w-full max-w-sm max-h-[85%] rounded-3xl bg-zinc-950 border border-sky-400/35 flex flex-col shadow-2xl overflow-hidden">
+          <div id="character-detail-modal-header" class="flex items-start justify-between gap-2 px-4 pt-4 pb-3 border-b border-white/10 shrink-0"></div>
+          <div id="character-detail-modal-body" class="flex-1 min-h-0 overflow-y-auto drawer-scroll p-4 space-y-3"></div>
+        </div>
+      </div>`;
     while (wrap.firstChild) host.appendChild(wrap.firstChild);
     host.addEventListener("click", (event) => {
+      const modal = document.getElementById("character-detail-modal");
+      if (modal && event.target === modal) {
+        closeCharacterModal();
+        return;
+      }
       const btn = event.target.closest("[data-close]");
       if (!btn) return;
-      const el = document.getElementById(btn.getAttribute("data-close"));
+      const targetId = btn.getAttribute("data-close");
+      const el = document.getElementById(targetId);
       if (el) el.classList.add("hidden");
+      if (targetId === "character-explorer-drawer") closeCharacterModal();
     });
   }
 
@@ -128,7 +142,14 @@
     if (el) el.classList.remove("hidden");
   }
 
+  function closeCharacterModal() {
+    const modal = document.getElementById("character-detail-modal");
+    if (modal) modal.classList.add("hidden");
+    characterOpenId = "";
+  }
+
   function closeDrawers() {
+    closeCharacterModal();
     ["study-notebook-drawer", "bible-timeline-drawer", "character-explorer-drawer"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.classList.add("hidden");
@@ -486,7 +507,6 @@
       if (!q) return true;
       return [person.name, person.role, person.bio, person.family].join(" ").toLowerCase().includes(q);
     });
-    const open = people.find(person => person.id === characterOpenId);
     body.innerHTML = `
       <input id="ch-search" value="${esc(characterQuery)}" placeholder="Search characters" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white placeholder-zinc-500" />
       <div class="flex gap-1.5">
@@ -494,16 +514,15 @@
           `<button type="button" data-ch-filter="${id}" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border ${characterTestament === id ? "bg-amber-400 text-zinc-950 border-amber-300" : "bg-white/5 text-zinc-300 border-white/10"}">${label}</button>`
         ).join("")}
       </div>
-      <p class="text-[11px] text-zinc-400">The shorter character list in Glossary stays as it is. This directory is the fuller set.</p>
-      ${open ? characterDetail(open, people) : ""}
+      <p class="text-[11px] text-zinc-400">Tap any character to open their full profile.</p>
       ${visible.map(person => `
-        <button type="button" data-ch-open="${esc(person.id)}" class="w-full text-left rounded-2xl bg-zinc-900/70 border border-white/10 p-3 space-y-1">
+        <button type="button" data-ch-open="${esc(person.id)}" class="w-full text-left rounded-2xl bg-zinc-900/70 hover:bg-zinc-800 border border-white/10 hover:border-sky-400/40 p-3 space-y-1 transition">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-white">${esc(person.name)}</span>
-            <span class="text-[10px] text-amber-300">${esc(person.testament || "")}</span>
+            <span class="text-[10px] font-semibold text-amber-300">${esc(person.testament || "")}</span>
           </div>
           <div class="text-[11px] text-sky-200">${esc(person.role || "")}</div>
-          <p class="text-[12px] text-zinc-200 leading-relaxed">${esc(person.bio || "")}</p>
+          <p class="text-[12px] text-zinc-200 leading-relaxed line-clamp-2">${esc(person.bio || "")}</p>
         </button>
       `).join("") || `<p class="text-xs text-zinc-400 text-center py-4">No character matches.</p>`}
     `;
@@ -521,52 +540,102 @@
     body.querySelectorAll("[data-ch-open]").forEach(btn => {
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-ch-open");
-        characterOpenId = characterOpenId === id ? "" : id;
-        renderCharacters();
+        const person = people.find(item => item.id === id);
+        if (person) openCharacterModal(person, people);
       });
     });
+  }
+
+  function openCharacterModal(person, people) {
+    ensureDrawers();
+    const modal = document.getElementById("character-detail-modal");
+    const header = document.getElementById("character-detail-modal-header");
+    const body = document.getElementById("character-detail-modal-body");
+    if (!modal || !header || !body) return;
+    characterOpenId = person.id || "";
+    const testamentLabel = person.testament === "OT" ? "Old Testament" : person.testament === "NT" ? "New Testament" : (person.testament || "");
+    header.innerHTML = `
+      <div class="min-w-0 space-y-1">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h3 class="text-base font-extrabold text-white">${esc(person.name)}</h3>
+          ${testamentLabel ? `<span class="px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-[10px] font-bold text-amber-300">${esc(testamentLabel)}</span>` : ""}
+        </div>
+        ${person.role ? `<p class="text-[11px] font-semibold text-sky-200">${esc(person.role)}</p>` : ""}
+      </div>
+      <button type="button" data-close="character-detail-modal" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white shrink-0" aria-label="Close">✕</button>
+    `;
+    body.innerHTML = characterDetail(person, people);
+    body.scrollTop = 0;
     body.querySelectorAll("[data-passage]").forEach(btn => {
       btn.addEventListener("click", () => {
+        closeCharacterModal();
         window.openSelahPassage(btn.getAttribute("data-book"), btn.getAttribute("data-chapter"));
       });
     });
     body.querySelectorAll("[data-ch-related]").forEach(btn => {
       btn.addEventListener("click", () => {
-        characterOpenId = btn.getAttribute("data-ch-related");
-        renderCharacters();
+        const nextId = btn.getAttribute("data-ch-related");
+        const next = people.find(item => item.id === nextId);
+        if (next) openCharacterModal(next, people);
       });
     });
+    modal.classList.remove("hidden");
   }
 
   function characterDetail(person, people) {
     const related = (person.related || []).map(id => people.find(item => item.id === id)).filter(Boolean);
     return `
-      <section class="rounded-2xl bg-sky-500/10 border border-sky-400/30 p-3 space-y-2">
-        <p class="text-[12px] text-zinc-100 leading-relaxed"><span class="font-bold text-white">Family: </span>${esc(person.family || "Not stated in the passages listed here.")}</p>
-        <div>
-          <div class="text-[10px] font-bold uppercase tracking-wider text-sky-200 mb-1">Important events</div>
-          <ul class="list-disc list-inside text-[12px] text-zinc-100 space-y-0.5">${(person.events || []).map(item => `<li>${esc(item)}</li>`).join("")}</ul>
+      <div class="space-y-3">
+        ${person.bio ? `<p class="text-[12px] text-zinc-100 leading-relaxed">${esc(person.bio)}</p>` : ""}
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-3 space-y-1">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-sky-200">Family</div>
+          <p class="text-[12px] text-zinc-100 leading-relaxed">${esc(person.family || "Not stated in the passages listed here.")}</p>
         </div>
-        <p class="text-[12px] text-zinc-100 leading-relaxed"><span class="font-bold text-white">Place in the story: </span>${esc(person.roleInHistory || "")}</p>
-        <div>
-          <div class="text-[10px] font-bold uppercase tracking-wider text-sky-200 mb-1">Themes</div>
-          <ul class="list-disc list-inside text-[12px] text-zinc-100 space-y-0.5">${(person.lessons || []).map(item => `<li>${esc(item)}</li>`).join("")}</ul>
-        </div>
-        <div class="flex flex-wrap gap-1.5">
-          ${(person.passages || []).map(ref =>
-            `<button type="button" data-passage="1" data-book="${Number(ref.bookId)}" data-chapter="${Number(ref.chapter) || 1}" class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-[11px] font-semibold text-sky-100">${esc(ref.label)}</button>`
-          ).join("")}
-        </div>
-        ${related.length ? `<div class="text-[11px] text-zinc-300">Related: ${related.map(item =>
-          `<button type="button" data-ch-related="${esc(item.id)}" class="underline text-sky-200">${esc(item.name)}</button>`
-        ).join(", ")}</div>` : ""}
-      </section>`;
+        ${(person.events || []).length ? `
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-3 space-y-1">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-sky-200">Important events</div>
+          <ul class="list-disc list-inside text-[12px] text-zinc-100 space-y-1">${person.events.map(item => `<li>${esc(item)}</li>`).join("")}</ul>
+        </div>` : ""}
+        ${person.roleInHistory ? `
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-3 space-y-1">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-sky-200">Place in the story</div>
+          <p class="text-[12px] text-zinc-100 leading-relaxed">${esc(person.roleInHistory)}</p>
+        </div>` : ""}
+        ${(person.lessons || []).length ? `
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-3 space-y-1">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-sky-200">Themes</div>
+          <ul class="list-disc list-inside text-[12px] text-zinc-100 space-y-1">${person.lessons.map(item => `<li>${esc(item)}</li>`).join("")}</ul>
+        </div>` : ""}
+        ${(person.passages || []).length ? `
+        <div class="space-y-1.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-sky-200">Key passages</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${person.passages.map(ref =>
+              `<button type="button" data-passage="1" data-book="${Number(ref.bookId)}" data-chapter="${Number(ref.chapter) || 1}" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-[11px] font-semibold text-sky-100 transition">${esc(ref.label)}</button>`
+            ).join("")}
+          </div>
+        </div>` : ""}
+        ${related.length ? `
+        <div class="space-y-1.5 pt-1">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Related characters</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${related.map(item =>
+              `<button type="button" data-ch-related="${esc(item.id)}" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-semibold text-sky-200 transition">${esc(item.name)}</button>`
+            ).join("")}
+          </div>
+        </div>` : ""}
+      </div>`;
   }
 
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     const target = event.target;
     if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
+    const modal = document.getElementById("character-detail-modal");
+    if (modal && !modal.classList.contains("hidden")) {
+      closeCharacterModal();
+      return;
+    }
     closeDrawers();
   });
 })();
