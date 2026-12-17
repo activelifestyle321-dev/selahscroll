@@ -1742,111 +1742,123 @@ body.light-mode #ask-selah-drawer {
           <div id="community-modal-body" class="flex-1 overflow-y-auto drawer-scroll space-y-3 pr-1"></div>
         </div>
       </div>
-      <!-- 23. Donate / Support Modal -->
+            <!-- 23. Donate / Support Modal (Redesigned) -->
       <div id="donate-modal" class="hidden absolute inset-0 z-[75] bg-black/80 backdrop-blur-md flex items-center justify-center p-3">
-        <div class="selah-anim-in w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#1b2138] via-[#131829] to-[#0c101c] border border-amber-300/30 shadow-[0_24px_70px_-12px_rgba(251,191,36,0.22)] overflow-hidden max-h-[92%] flex flex-col relative">
-          <!-- Top Accent Bar -->
-          <div class="h-1.5 w-full bg-gradient-to-r from-rose-400 via-amber-300 to-sky-400 shrink-0"></div>
-          <!-- Ambient Glows -->
-          <div class="pointer-events-none absolute -top-12 -right-10 w-48 h-48 rounded-full bg-amber-400/15 blur-2xl"></div>
-          <div class="pointer-events-none absolute -bottom-12 -left-10 w-48 h-48 rounded-full bg-sky-400/15 blur-2xl"></div>
+        <div class="selah-anim-in w-full max-w-sm rounded-3xl bg-zinc-950/95 border border-white/15 shadow-2xl overflow-hidden max-h-[92%] flex flex-col relative">
+          <!-- Subtle Top Accent Strip -->
+          <div class="h-1 w-full bg-gradient-to-r from-amber-400 via-rose-400 to-sky-400 shrink-0"></div>
 
-          <div id="donate-modal-scroll" class="p-4 space-y-3.5 overflow-y-auto drawer-scroll scroll-smooth relative">
-            <!-- Header -->
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-3">
-                <div class="donate-heart-pulse w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-400 via-amber-300 to-rose-500 p-[1.5px] shrink-0">
-                  <div class="w-full h-full rounded-[14px] bg-[#14192b] flex items-center justify-center text-xl">❤️</div>
-                </div>
-                <div>
-                  <h3 class="text-lg font-extrabold text-white tracking-tight leading-tight">Support SelahScroll</h3>
-                  <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-amber-300/20 border border-amber-300/40 text-xs font-semibold text-amber-100">100% Dedicated to App Growth</span>
-                </div>
+          <!-- Header -->
+          <div class="shrink-0 px-4 pt-4 pb-3 border-b border-white/10 flex items-center justify-between gap-2 bg-zinc-900/60">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="donate-heart-pulse w-10 h-10 rounded-2xl bg-rose-500/15 border border-rose-400/35 flex items-center justify-center text-lg shrink-0">❤️</div>
+              <div class="min-w-0">
+                <h3 class="text-base font-extrabold text-white tracking-tight leading-tight truncate">Support SelahScroll</h3>
+                <p class="text-[11px] font-medium text-amber-300 mt-0.5 truncate">100% Dedicated to App Growth</p>
               </div>
-              <button type="button" onclick="closeDonateModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-sm transition">✕</button>
             </div>
+            <button type="button" onclick="closeDonateModal()" aria-label="Close Donate" class="shrink-0 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-zinc-200 hover:text-white flex items-center justify-center text-sm transition">✕</button>
+          </div>
 
-            <!-- Brighter Hero Mission Card -->
-            <div class="p-3.5 rounded-2xl bg-gradient-to-br from-rose-500/20 via-amber-400/12 to-sky-500/20 border border-white/20 space-y-3 shadow-lg">
-              <p class="text-sm text-white/95 leading-relaxed font-medium">
-                Help keep God's Word <strong class="text-amber-200">free and ad-free</strong>. Every gift goes straight into advancing SelahScroll:
+          <div id="donate-modal-scroll" class="p-4 space-y-4 overflow-y-auto drawer-scroll scroll-smooth relative">
+            <!-- Mission Statement & Impact -->
+            <div class="rounded-2xl bg-zinc-900/80 border border-white/10 p-3.5 space-y-3">
+              <p class="text-xs text-zinc-200 leading-relaxed">
+                Help keep God's Word <strong class="text-white">free and ad-free</strong>. Every gift goes directly into advancing SelahScroll:
               </p>
-              <div class="grid grid-cols-3 gap-1.5 text-center">
-                <div class="p-2 rounded-xl bg-white/[0.09] border border-white/15 space-y-1">
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="py-2.5 px-1.5 rounded-xl bg-white/5 border border-white/10 space-y-1">
                   <div class="text-base">🎙️</div>
-                  <div class="text-xs font-bold text-white leading-tight">AI Voice &amp; Servers</div>
+                  <div class="text-[11px] font-semibold text-zinc-100 leading-tight">AI Voice &amp; Servers</div>
                 </div>
-                <div class="p-2 rounded-xl bg-white/[0.09] border border-white/15 space-y-1">
+                <div class="py-2.5 px-1.5 rounded-xl bg-white/5 border border-white/10 space-y-1">
                   <div class="text-base">✨</div>
-                  <div class="text-xs font-bold text-white leading-tight">New Study Tools</div>
+                  <div class="text-[11px] font-semibold text-zinc-100 leading-tight">New Study Tools</div>
                 </div>
-                <div class="p-2 rounded-xl bg-white/[0.09] border border-white/15 space-y-1">
+                <div class="py-2.5 px-1.5 rounded-xl bg-white/5 border border-white/10 space-y-1">
                   <div class="text-base">🌍</div>
-                  <div class="text-xs font-bold text-white leading-tight">Free for Everyone</div>
+                  <div class="text-[11px] font-semibold text-zinc-100 leading-tight">Free for Everyone</div>
                 </div>
               </div>
             </div>
 
-            <!-- Animated Selection Cue + 3 Unselected Glowing Options -->
+            <!-- Payment Method Selector -->
             <div class="space-y-2.5">
-              <div class="flex items-center gap-1.5 text-sm font-bold text-amber-200 px-0.5">
-                <span class="inline-block donate-bob-down text-base">👇</span>
-                <span>Please select one of the options below:</span>
+              <div class="flex items-center justify-between px-0.5">
+                <div class="flex items-center gap-1.5 text-xs font-bold text-amber-200">
+                  <span class="inline-block donate-bob-down">👇</span>
+                  <span>Select a giving method:</span>
+                </div>
               </div>
 
-              <div class="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-[#0b0f1c]/90 border border-white/20 shadow-inner">
-                <button type="button" id="donate-tab-paypal" onclick="switchDonateTab('paypal', true)" style="animation-delay:0s" class="donate-tab-cue py-2.5 px-1 rounded-xl text-[13px] leading-tight font-bold text-zinc-100 bg-white/[0.08] hover:bg-white/15 border border-white/15 transition">💙 PayPal</button>
-                <button type="button" id="donate-tab-lynk" onclick="switchDonateTab('lynk', true)" style="animation-delay:0.5s" class="donate-tab-cue py-2.5 px-1 rounded-xl text-[13px] leading-tight font-bold text-zinc-100 bg-white/[0.08] hover:bg-white/15 border border-white/15 transition">💚 Lynk</button>
-                <button type="button" id="donate-tab-bpay" onclick="switchDonateTab('bpay', true)" style="animation-delay:1s" class="donate-tab-cue py-2.5 px-1 rounded-xl text-[13px] leading-tight font-bold text-zinc-100 bg-white/[0.08] hover:bg-white/15 border border-white/15 transition">💛 BPAY By Barita</button>
+              <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-zinc-900 border border-white/10">
+                <button type="button" id="donate-tab-paypal" onclick="switchDonateTab('paypal', true)" style="animation-delay:0s" class="donate-tab-cue py-2.5 px-1.5 rounded-xl text-xs leading-tight font-bold text-zinc-100 bg-white/5 hover:bg-white/10 border border-transparent transition">
+                  💙 PayPal
+                </button>
+                <button type="button" id="donate-tab-lynk" onclick="switchDonateTab('lynk', true)" style="animation-delay:0.5s" class="donate-tab-cue py-2.5 px-1.5 rounded-xl text-xs leading-tight font-bold text-zinc-100 bg-white/5 hover:bg-white/10 border border-transparent transition">
+                  💚 Lynk
+                </button>
+                <button type="button" id="donate-tab-bpay" onclick="switchDonateTab('bpay', true)" style="animation-delay:1s" class="donate-tab-cue py-2.5 px-1.5 rounded-xl text-xs leading-tight font-bold text-zinc-100 bg-white/5 hover:bg-white/10 border border-transparent transition">
+                  💛 BPAY By Barita
+                </button>
               </div>
 
               <!-- PayPal Panel -->
-              <div id="donate-panel-paypal" class="hidden selah-anim-in p-4 rounded-2xl bg-gradient-to-br from-sky-500/15 via-zinc-900/90 to-zinc-950 border border-sky-400/40 space-y-3 shadow-lg">
-                <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <span class="text-sm font-extrabold text-sky-200">PayPal.me (Global)</span>
-                  <span class="text-[13px] text-sky-100/90 font-mono bg-sky-500/15 px-2 py-0.5 rounded-lg border border-sky-400/25">paypal.me/TeronBrown1</span>
+              <div id="donate-panel-paypal" class="hidden selah-anim-in rounded-2xl bg-zinc-900 border border-sky-400/35 p-4 space-y-3.5">
+                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+                  <div>
+                    <div class="text-sm font-bold text-white">PayPal.me</div>
+                    <div class="text-[11px] text-sky-300">Global • Card, Bank, or Balance</div>
+                  </div>
+                  <span class="text-[11px] text-sky-200 font-mono bg-sky-500/15 px-2 py-1 rounded-lg border border-sky-400/25">paypal.me/TeronBrown1</span>
                 </div>
-                <div class="space-y-2 text-sm text-zinc-200 leading-relaxed">
-                  <div class="flex items-start gap-2.5"><span class="w-5 h-5 rounded-full bg-sky-500/25 text-sky-200 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span><span>Tap <strong class="text-white">Give with PayPal</strong> below.</span></div>
-                  <div class="flex items-start gap-2.5"><span class="w-5 h-5 rounded-full bg-sky-500/25 text-sky-200 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span><span>Enter any amount you'd like to give.</span></div>
-                  <div class="flex items-start gap-2.5"><span class="w-5 h-5 rounded-full bg-sky-500/25 text-sky-200 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span><span>Sign in and pay with your <strong class="text-white">PayPal balance, card, or bank</strong>.</span></div>
-                </div>
-                <div class="flex gap-2 pt-0.5">
-                  <a href="https://paypal.me/TeronBrown1" target="_blank" rel="noopener noreferrer" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-sky-400 via-cyan-400 to-emerald-400 hover:brightness-110 text-zinc-950 text-sm font-extrabold text-center shadow-md transition">Give with PayPal ↗</a>
-                  <button type="button" onclick="copyText('https://paypal.me/TeronBrown1', 'PayPal.me link copied!')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-bold text-zinc-100 transition">Copy</button>
+                <ol class="space-y-2 text-xs text-zinc-300 leading-relaxed">
+                  <li class="flex items-start gap-2.5"><span class="w-5 h-5 rounded-full bg-sky-500/20 text-sky-300 text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">1</span><span>Tap <strong class="text-white">Give with PayPal</strong> below.</span></li>
+                  <li class="flex items-start gap-2.5"><span class="w-5 h-5 rounded-full bg-sky-500/20 text-sky-300 text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">2</span><span>Enter any amount you'd like to give.</span></li>
+                  <li class="flex items-start gap-2.5"><span class="w-5 h-5 rounded-full bg-sky-500/20 text-sky-300 text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">3</span><span>Sign in and pay with your <strong class="text-white">PayPal balance, card, or bank</strong>.</span></li>
+                </ol>
+                <div class="flex gap-2 pt-1">
+                  <a href="https://paypal.me/TeronBrown1" target="_blank" rel="noopener noreferrer" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 text-xs font-extrabold text-center shadow-sm transition">Give with PayPal ↗</a>
+                  <button type="button" onclick="copyText('https://paypal.me/TeronBrown1', 'PayPal.me link copied!')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition">Copy</button>
                 </div>
               </div>
 
               <!-- Lynk Panel -->
-              <div id="donate-panel-lynk" class="hidden selah-anim-in p-4 rounded-2xl bg-gradient-to-br from-emerald-500/15 via-zinc-900/90 to-zinc-950 border border-emerald-400/40 space-y-3 shadow-lg">
-                <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <span class="text-sm font-extrabold text-emerald-200">Lynk (Jamaica)</span>
-                  <span class="text-sm text-emerald-100 font-mono font-bold bg-emerald-500/15 px-2 py-0.5 rounded-lg border border-emerald-400/25">@teronbrown</span>
+              <div id="donate-panel-lynk" class="hidden selah-anim-in rounded-2xl bg-zinc-900 border border-emerald-400/35 p-4 space-y-3.5">
+                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+                  <div>
+                    <div class="text-sm font-bold text-white">Lynk</div>
+                    <div class="text-[11px] text-emerald-300">Jamaica • Instant Transfer</div>
+                  </div>
+                  <span class="text-xs text-emerald-200 font-mono font-bold bg-emerald-500/15 px-2.5 py-1 rounded-lg border border-emerald-400/25">@teronbrown</span>
                 </div>
-                <div class="space-y-2 text-sm text-zinc-200 leading-relaxed">
-                  <div class="flex items-start gap-2.5"><span class="w-5 h-5 rounded-full bg-emerald-500/25 text-emerald-200 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span><span>Tap <strong class="text-white">Copy @teronbrown</strong> below.</span></div>
-                  <div class="flex items-start gap-2.5"><span class="w-5 h-5 rounded-full bg-emerald-500/25 text-emerald-200 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span><span>Open the <strong class="text-white">Lynk</strong> app on your phone and tap <strong class="text-white">Send / Pay</strong>.</span></div>
-                  <div class="flex items-start gap-2.5"><span class="w-5 h-5 rounded-full bg-emerald-500/25 text-emerald-200 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span><span>Enter <strong class="text-white">@teronbrown</strong>, type your amount, and confirm.</span></div>
-                </div>
-                <button type="button" onclick="copyText('@teronbrown', 'Lynk tag copied!')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-300 hover:brightness-110 text-zinc-950 text-sm font-extrabold shadow-md transition">Copy @teronbrown</button>
+                <ol class="space-y-2 text-xs text-zinc-300 leading-relaxed">
+                  <li class="flex items-start gap-2.5"><span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">1</span><span>Tap <strong class="text-white">Copy @teronbrown</strong> below.</span></li>
+                  <li class="flex items-start gap-2.5"><span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">2</span><span>Open the <strong class="text-white">Lynk</strong> app on your phone and tap <strong class="text-white">Send / Pay</strong>.</span></li>
+                  <li class="flex items-start gap-2.5"><span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">3</span><span>Enter <strong class="text-white">@teronbrown</strong>, type your amount, and confirm.</span></li>
+                </ol>
+                <button type="button" onclick="copyText('@teronbrown', 'Lynk tag copied!')" class="w-full py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-zinc-950 text-xs font-extrabold shadow-sm transition">Copy @teronbrown</button>
               </div>
 
               <!-- BPAY By Barita Panel -->
-              <div id="donate-panel-bpay" class="hidden selah-anim-in p-4 rounded-2xl bg-gradient-to-br from-amber-500/15 via-zinc-900/90 to-zinc-950 border border-amber-400/40 space-y-3 shadow-lg">
-                <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <span class="text-sm font-extrabold text-amber-200">BPAY By Barita</span>
-                  <span class="text-sm text-amber-100 font-mono font-bold bg-amber-500/15 px-2 py-0.5 rounded-lg border border-amber-400/25">@teronbrown33</span>
+              <div id="donate-panel-bpay" class="hidden selah-anim-in rounded-2xl bg-zinc-900 border border-amber-400/35 p-4 space-y-3.5">
+                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+                  <div>
+                    <div class="text-sm font-bold text-white">BPAY By Barita</div>
+                    <div class="text-[11px] text-amber-300">Jamaica • Direct Transfer</div>
+                  </div>
+                  <span class="text-xs text-amber-200 font-mono font-bold bg-amber-500/15 px-2.5 py-1 rounded-lg border border-amber-400/25">@teronbrown33</span>
                 </div>
-                <div class="space-y-2 text-sm text-zinc-200 leading-relaxed">
-                  <div class="flex items-start gap-2.5"><span class="w-5 h-5 rounded-full bg-amber-500/25 text-amber-200 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span><span>Tap <strong class="text-white">Copy @teronbrown33</strong> below.</span></div>
-                  <div class="flex items-start gap-2.5"><span class="w-5 h-5 rounded-full bg-amber-500/25 text-amber-200 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span><span>Open <strong class="text-white">BPAY By Barita</strong> on your phone and go to <strong class="text-white">Send / Transfer</strong>.</span></div>
-                  <div class="flex items-start gap-2.5"><span class="w-5 h-5 rounded-full bg-amber-500/25 text-amber-200 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span><span>Enter <strong class="text-white">@teronbrown33</strong>, type your amount, and confirm.</span></div>
-                </div>
-                <button type="button" onclick="copyText('@teronbrown33', 'BPAY By Barita tag copied!')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-110 text-zinc-950 text-sm font-extrabold shadow-md transition">Copy @teronbrown33</button>
+                <ol class="space-y-2 text-xs text-zinc-300 leading-relaxed">
+                  <li class="flex items-start gap-2.5"><span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">1</span><span>Tap <strong class="text-white">Copy @teronbrown33</strong> below.</span></li>
+                  <li class="flex items-start gap-2.5"><span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">2</span><span>Open <strong class="text-white">BPAY By Barita</strong> on your phone and go to <strong class="text-white">Send / Transfer</strong>.</span></li>
+                  <li class="flex items-start gap-2.5"><span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">3</span><span>Enter <strong class="text-white">@teronbrown33</strong>, type your amount, and confirm.</span></li>
+                </ol>
+                <button type="button" onclick="copyText('@teronbrown33', 'BPAY By Barita tag copied!')" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-extrabold shadow-sm transition">Copy @teronbrown33</button>
               </div>
             </div>
 
-            <p class="text-[13px] text-zinc-200/80 text-center pt-0.5">Any amount helps • Thank you for sowing into Scripture study 🙏</p>
+            <p class="text-[11px] text-zinc-400 text-center pt-1">Any amount helps • Thank you for sowing into Scripture study 🙏</p>
           </div>
         </div>
       </div>
