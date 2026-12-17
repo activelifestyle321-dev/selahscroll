@@ -1268,7 +1268,7 @@
     try {
       if (!timelineCache) {
         body.innerHTML = `<p class="text-xs text-zinc-300">Loading timeline...</p>`;
-        const res = await fetch("bible-timeline.json", { cache: "force-cache" });
+        const res = await fetch("bible-timeline.json", { cache: "no-cache" });
         if (!res.ok) throw new Error("missing");
         const data = await res.json();
         if (gen !== timelineRenderGen) return;
@@ -1414,7 +1414,7 @@
     try {
       if (!characterCache) {
         body.innerHTML = `<p class="text-xs text-zinc-300">Loading characters...</p>`;
-        const res = await fetch("bible-characters.json", { cache: "force-cache" });
+        const res = await fetch("bible-characters.json", { cache: "no-cache" });
         if (!res.ok) throw new Error("missing");
         const data = await res.json();
         if (gen !== characterRenderGen) return;
