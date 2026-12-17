@@ -6650,6 +6650,180 @@ function pcmBase64ToWavBlob(b64, sampleRate = 24000) {
   return new Blob([buf], { type: "audio/wav" });
 }
 
+const SELAH_TTS_REPLAY_CACHE = new Map();
+const SELAH_TTS_REPLAY_MAX = 20;
+
+function selahAudioDataToBlob(data) {
+  const mime = (data.mimeType || "").toLowerCase();
+  const isRiff = typeof data.audioBase64 === "string" && data.audioBase64.startsWith("UklGR");
+  if (!isRiff && (mime.includes("l16") || mime.includes("pcm") || mime.includes("linear16"))) {
+    const rateMatch = mime.match(/rate=(\d+)/);
+    const sr = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+    return pcmBase64ToWavBlob(data.audioBase64, Number.isFinite(sr) && sr > 0 ? sr : 24000);
+  }
+  const bin = atob(data.audioBase64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: isRiff ? "audio/wav" : (data.mimeType || "audio/wav") });
+}
+
+function splitForFastGeminiTts(cleanText) {
+  const text = (cleanText || "").trim();
+  if (text.length <= 360) return [text];
+  const sentences = text.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g);
+  if (!sentences || sentences.length < 2) return [text];
+
+  let splitAt = 1;
+  if (sentences[0].trim().length < 90 && sentences.length >= 3) {
+    splitAt = 2;
+  }
+  const part1 = sentences.slice(0, splitAt).join("").trim();
+  const part2 = sentences.slice(splitAt).join("").trim();
+  if (!part1 || !part2 || part1.length > 360) return [text];
+  return [part1, part2];
+}
+
+function cacheSelahTtsBlob(key, blob) {
+  if (SELAH_TTS_REPLAY_CACHE.has(key)) SELAH_TTS_REPLAY_CACHE.delete(key);
+  SELAH_TTS_REPLAY_CACHE.set(key, blob);
+  if (SELAH_TTS_REPLAY_CACHE.size > SELAH_TTS_REPLAY_MAX) {
+    const oldestKey = SELAH_TTS_REPLAY_CACHE.keys().next().value;
+    SELAH_TTS_REPLAY_CACHE.delete(oldestKey);
+  }
+}
+
+function speakRemainingWithDeviceTts(text, sessionId) {
+  const clean = (text || "").trim();
+  const hasDeviceTts = ("speechSynthesis" in window) && typeof SpeechSynthesisUtterance !== "undefined";
+  if (!clean || !hasDeviceTts || sessionId !== selahSpeechSessionId) {
+    stopSelahSpeech();
+    return false;
+  }
+
+  try {
+    if (selahSpeechKeepalive) {
+      clearInterval(selahSpeechKeepalive);
+      selahSpeechKeepalive = null;
+    }
+    if (activeSelahAudio) {
+      activeSelahAudio.onended = null;
+      activeSelahAudio.onerror = null;
+      activeSelahAudio.pause();
+    }
+  } catch (e) {}
+
+  showToast("Cloud voice interrupted — finishing with this device's voice.");
+
+  const sentences = (clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [clean]).map(s => s.trim()).filter(Boolean);
+  const blocks = [];
+  if (sentences.length) {
+    blocks.push(sentences[0]);
+    let buf = "";
+    for (let i = 1; i < sentences.length; i++) {
+      if ((buf + " " + sentences[i]).length > 280 && buf) {
+        blocks.push(buf.trim());
+        buf = sentences[i];
+      } else {
+        buf = buf ? buf + " " + sentences[i] : sentences[i];
+      }
+    }
+    if (buf.trim()) blocks.push(buf.trim());
+  }
+  if (!blocks.length) {
+    stopSelahSpeech();
+    return false;
+  }
+
+  const voice = pickNaturalVoice();
+  const bar = document.getElementById("selah-speaking-bar");
+  const barText = bar ? bar.querySelector("span") : null;
+  if (bar) {
+    if (barText) {
+      barText.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span> Speaking (device voice)...`;
+    }
+    bar.classList.remove("hidden");
+  }
+
+  try {
+    if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+  } catch (e) {}
+
+  const { rate, pitch } = getSelahVoiceSettings();
+  const first = new SpeechSynthesisUtterance(blocks[0]);
+  if (voice) { first.voice = voice; if (voice.lang) first.lang = voice.lang; }
+  first.rate = rate;
+  first.pitch = pitch;
+
+  if (blocks.length === 1) {
+    first.onend = () => stopSelahSpeech();
+    first.onerror = () => stopSelahSpeech();
+  } else {
+    first.onstart = () => {
+      if (sessionId !== selahSpeechSessionId) return;
+      for (let i = 1; i < blocks.length; i++) {
+        const u = new SpeechSynthesisUtterance(blocks[i]);
+        if (voice) { u.voice = voice; if (voice.lang) u.lang = voice.lang; }
+        u.rate = rate;
+        u.pitch = pitch;
+        if (i === blocks.length - 1) {
+          u.onend = () => stopSelahSpeech();
+          u.onerror = () => stopSelahSpeech();
+        }
+        window.speechSynthesis.speak(u);
+      }
+    };
+    first.onerror = () => stopSelahSpeech();
+  }
+
+  selahSpeechKeepalive = setInterval(() => {
+    if (sessionId !== selahSpeechSessionId || !("speechSynthesis" in window)) return;
+    if (window.speechSynthesis.paused) {
+      try { window.speechSynthesis.resume(); } catch (e) {}
+    }
+  }, 600);
+
+  window.speechSynthesis.speak(first);
+  return true;
+}
+
+async function fetchGeminiTtsBlob(url, text, voice, isPreview, timeoutMs, sessionId) {
+  const cacheKey = `${voice}::${text}`;
+  if (isPreview && geminiPreviewCache[voice]) {
+    return { ok: true, blob: selahAudioDataToBlob(geminiPreviewCache[voice]) };
+  }
+  if (!isPreview && SELAH_TTS_REPLAY_CACHE.has(cacheKey)) {
+    const cachedBlob = SELAH_TTS_REPLAY_CACHE.get(cacheKey);
+    cacheSelahTtsBlob(cacheKey, cachedBlob);
+    return { ok: true, blob: cachedBlob, fromCache: true };
+  }
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${url}/api/tts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, voice, idToken: await optionalFirebaseIdToken() }),
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+    if (sessionId !== selahSpeechSessionId) return { ok: true, cancelled: true };
+    let parsed = {};
+    try { parsed = await res.json(); } catch (err) {}
+    if (!res.ok || !parsed.audioBase64) {
+      return { ok: false, reason: "cloud", status: res.status };
+    }
+    if (isPreview) saveGeminiPreviewCache(voice, parsed);
+    const blob = selahAudioDataToBlob(parsed);
+    if (!isPreview) cacheSelahTtsBlob(cacheKey, blob);
+    return { ok: true, blob };
+  } catch (e) {
+    clearTimeout(timer);
+    const timedOut = e && (e.name === "AbortError" || e.name === "TimeoutError");
+    return { ok: false, reason: timedOut ? "timeout" : "cloud" };
+  }
+}
+
 async function speakWithGeminiTts(cleanText, forcedVoice = null, isPreview = false) {
   const url = getActiveWorkerUrl();
   if (!url || url.includes("your-worker-name")) {
@@ -6659,72 +6833,86 @@ async function speakWithGeminiTts(cleanText, forcedVoice = null, isPreview = fal
   const voice = forcedVoice || getSelectedGeminiVoice();
   const bar = document.getElementById("selah-speaking-bar");
   const barText = bar ? bar.querySelector("span") : null;
+  const parts = isPreview ? [cleanText] : splitForFastGeminiTts(cleanText);
+  const firstKey = `${voice}::${parts[0]}`;
+  const isFirstCached = isPreview ? !!geminiPreviewCache[voice] : SELAH_TTS_REPLAY_CACHE.has(firstKey);
+
   if (bar && !isPreview) {
-    if (barText) barText.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span> Generating ${voice} voice...`;
+    if (barText) {
+      barText.innerHTML = isFirstCached
+        ? `<span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span> Playing ${voice} voice...`
+        : `<span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span> Generating ${voice} voice...`;
+    }
     bar.classList.remove("hidden");
   }
 
   try {
-    let data = isPreview ? geminiPreviewCache[voice] : null;
-    if (!data) {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), isPreview ? 15000 : 28000);
-      const res = await fetch(`${url}/api/tts`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: cleanText, voice, idToken: await optionalFirebaseIdToken() }),
-        signal: ctrl.signal
-      });
-      clearTimeout(timer);
-      if (sessionId !== selahSpeechSessionId) return { ok: true, cancelled: true };
-      let parsed = {};
-      try { parsed = await res.json(); } catch (err) {}
-      if (!res.ok || !parsed.audioBase64) {
-        if (bar) bar.classList.add("hidden");
-        return { ok: false, reason: "cloud", status: res.status };
+    const part1Res = await fetchGeminiTtsBlob(url, parts[0], voice, isPreview, isPreview ? 15000 : 28000, sessionId);
+    if (sessionId !== selahSpeechSessionId || part1Res.cancelled) return { ok: true, cancelled: true };
+    if (!part1Res.ok || !part1Res.blob) {
+      if (bar) bar.classList.add("hidden");
+      return { ok: false, reason: part1Res.reason || "cloud", status: part1Res.status };
+    }
+
+    const playBlob = async (blob, onEndedHandler) => {
+      if (sessionId !== selahSpeechSessionId) return false;
+      if (activeSelahAudioUrl) {
+        try { URL.revokeObjectURL(activeSelahAudioUrl); } catch (e) {}
       }
-      data = parsed;
-      if (isPreview) saveGeminiPreviewCache(voice, data);
-    }
-
-    const mime = (data.mimeType || "").toLowerCase();
-    const isRiff = typeof data.audioBase64 === "string" && data.audioBase64.startsWith("UklGR");
-    let blob;
-    if (!isRiff && (mime.includes("l16") || mime.includes("pcm") || mime.includes("linear16"))) {
-      const rateMatch = mime.match(/rate=(\d+)/);
-      const sr = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
-      blob = pcmBase64ToWavBlob(data.audioBase64, Number.isFinite(sr) && sr > 0 ? sr : 24000);
-    } else {
-      const bin = atob(data.audioBase64);
-      const arr = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-      blob = new Blob([arr], { type: isRiff ? "audio/wav" : (data.mimeType || "audio/wav") });
-    }
-
-    if (sessionId !== selahSpeechSessionId) return { ok: true, cancelled: true };
-    if (activeSelahAudioUrl) {
-      try { URL.revokeObjectURL(activeSelahAudioUrl); } catch (e) {}
-    }
-    activeSelahAudioUrl = URL.createObjectURL(blob);
-    if (!activeSelahAudio) activeSelahAudio = new Audio();
-    activeSelahAudio.src = activeSelahAudioUrl;
-    const { rate } = getSelahVoiceSettings();
-    activeSelahAudio.playbackRate = rate;
-    let playbackStarted = false;
-    activeSelahAudio.onended = () => stopSelahSpeech();
-    activeSelahAudio.onerror = () => {
-      if (playbackStarted) stopSelahSpeech();
+      activeSelahAudioUrl = URL.createObjectURL(blob);
+      if (!activeSelahAudio) activeSelahAudio = new Audio();
+      activeSelahAudio.src = activeSelahAudioUrl;
+      const { rate } = getSelahVoiceSettings();
+      activeSelahAudio.playbackRate = rate;
+      let playbackStarted = false;
+      activeSelahAudio.onended = onEndedHandler;
+      activeSelahAudio.onerror = () => {
+        if (playbackStarted) stopSelahSpeech();
+      };
+      if (bar && !isPreview && barText) {
+        barText.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span> Speaking (${voice})...`;
+      }
+      try {
+        await activeSelahAudio.play();
+        playbackStarted = true;
+        return true;
+      } catch (playErr) {
+        activeSelahAudio.onended = null;
+        activeSelahAudio.onerror = null;
+        throw playErr;
+      }
     };
-    if (bar && !isPreview && barText) {
-      barText.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span> Speaking (${voice})...`;
+
+    if (parts.length === 1) {
+      await playBlob(part1Res.blob, () => stopSelahSpeech());
+      return { ok: true, voice };
     }
-    try {
-      await activeSelahAudio.play();
-      playbackStarted = true;
-    } catch (playErr) {
-      activeSelahAudio.onended = null;
-      activeSelahAudio.onerror = null;
-      throw playErr;
+
+    let part2Promise = null;
+    await playBlob(part1Res.blob, async () => {
+      if (sessionId !== selahSpeechSessionId) return;
+      if (!part2Promise) {
+        speakRemainingWithDeviceTts(parts[1], sessionId);
+        return;
+      }
+      if (bar && barText) {
+        barText.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span> Loading next part...`;
+      }
+      const part2Res = await part2Promise;
+      if (sessionId !== selahSpeechSessionId || (part2Res && part2Res.cancelled)) return;
+      if (!part2Res || !part2Res.ok || !part2Res.blob) {
+        speakRemainingWithDeviceTts(parts[1], sessionId);
+        return;
+      }
+      try {
+        await playBlob(part2Res.blob, () => stopSelahSpeech());
+      } catch (e) {
+        speakRemainingWithDeviceTts(parts[1], sessionId);
+      }
+    });
+
+    if (sessionId === selahSpeechSessionId) {
+      part2Promise = fetchGeminiTtsBlob(url, parts[1], voice, false, 28000, sessionId);
     }
     return { ok: true, voice };
   } catch (e) {
@@ -6733,6 +6921,7 @@ async function speakWithGeminiTts(cleanText, forcedVoice = null, isPreview = fal
     return { ok: false, reason: timedOut ? "timeout" : "cloud" };
   }
 }
+
 
 async function speakSelahText(rawText) {
   const hasDeviceTts = ("speechSynthesis" in window) && typeof SpeechSynthesisUtterance !== "undefined";
