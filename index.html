@@ -6922,35 +6922,7 @@ async function speakWithGeminiTts(cleanText, forcedVoice = null, isPreview = fal
     });
 
     return { ok: true, voice };
-    }
-
-    let part2Promise = null;
-    await playBlob(part1Res.blob, async () => {
-      if (sessionId !== selahSpeechSessionId) return;
-      if (!part2Promise) {
-        speakRemainingWithDeviceTts(parts[1], sessionId);
-        return;
-      }
-      if (bar && barText) {
-        barText.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span> Loading next part...`;
-      }
-      const part2Res = await part2Promise;
-      if (sessionId !== selahSpeechSessionId || (part2Res && part2Res.cancelled)) return;
-      if (!part2Res || !part2Res.ok || !part2Res.blob) {
-        speakRemainingWithDeviceTts(parts[1], sessionId);
-        return;
-      }
-      try {
-        await playBlob(part2Res.blob, () => stopSelahSpeech());
-      } catch (e) {
-        speakRemainingWithDeviceTts(parts[1], sessionId);
-      }
-    });
-
-    if (sessionId === selahSpeechSessionId) {
-      part2Promise = fetchGeminiTtsBlob(url, parts[1], voice, false, 28000, sessionId);
-    }
-    return { ok: true, voice };
+  
   } catch (e) {
     if (bar) bar.classList.add("hidden");
     const timedOut = e && (e.name === "AbortError" || e.name === "TimeoutError");
