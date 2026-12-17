@@ -600,14 +600,85 @@
               <h2 id="${id}-title" class="text-base font-extrabold text-white truncate">${title}</h2>
               <p class="text-[11px] text-zinc-400">${subtitle}</p>
             </div>
-            <button type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 shrink-0" data-close="${id}" aria-label="Close ${title}">✕</button>
+            <button type="button" class="w-8 h-8 rounded-full shrink-0 text-white selah-addon-close" data-close="${id}" aria-label="Close ${title}">✕</button>
           </div>
           <div id="${id}-body" class="flex-1 min-h-0 overflow-y-auto drawer-scroll p-3.5 space-y-3"></div>
         </div>
       </div>`;
   }
 
+  function ensureAddonStyles() {
+    if (document.getElementById("selah-study-addons-style")) return;
+    const style = document.createElement("style");
+    style.id = "selah-study-addons-style";
+    style.textContent = `
+      .selah-addon-close {
+        color: #f4f4f5;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        font-weight: 700;
+        font-size: 14px;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .selah-addon-close:hover {
+        background: rgba(255, 255, 255, 0.26);
+      }
+      body.light-mode .selah-addon-close {
+        color: #18181b;
+        background: rgba(24, 24, 27, 0.08);
+        border: 1px solid rgba(24, 24, 27, 0.18);
+      }
+      body.light-mode .selah-addon-close:hover {
+        background: rgba(24, 24, 27, 0.16);
+      }
+      .nb-ref-num-btn {
+        padding: 6px 0;
+        border-radius: 8px;
+        font-size: 11px;
+        font-weight: 600;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.07);
+        color: #f4f4f5;
+      }
+      .nb-ref-num-btn:hover {
+        background: rgba(255, 255, 255, 0.16);
+      }
+      .nb-ref-num-btn.is-selected {
+        font-weight: 700;
+        border-color: #fcd34d;
+        background: #fbbf24;
+        color: #09090b;
+      }
+      body.light-mode .nb-ref-num-btn {
+        border: 1px solid #cbd5e1;
+        background: #f1f5f9;
+        color: #0f172a;
+      }
+      body.light-mode .nb-ref-num-btn:hover {
+        background: #e2e8f0;
+      }
+      body.light-mode .nb-ref-num-btn.is-selected {
+        border-color: #d97706;
+        background: #fbbf24;
+        color: #09090b;
+      }
+      .nb-ref-trigger {
+        color: #e4e4e7;
+      }
+      body.light-mode .nb-ref-trigger {
+        color: #18181b;
+        background: #ffffff;
+        border-color: #cbd5e1;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
   function ensureDrawers() {
+    ensureAddonStyles();
     const host = document.getElementById("app-shell");
     if (!host || document.getElementById("study-notebook-drawer")) return;
     const wrap = document.createElement("div");
@@ -795,11 +866,11 @@
             <div class="grid grid-cols-2 gap-2">
               <input id="nb-chapter" type="hidden" value="${esc(active.chapter != null ? active.chapter : "")}" />
               <input id="nb-verse" type="hidden" value="${esc(active.verse != null ? active.verse : "")}" />
-              <button type="button" id="nb-ch-btn" aria-expanded="false" aria-controls="nb-ref-picker" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/15 text-xs text-left text-zinc-200 flex items-center justify-between gap-1">
+              <button type="button" id="nb-ch-btn" aria-expanded="false" aria-controls="nb-ref-picker" class="nb-ref-trigger w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/15 text-xs text-left flex items-center justify-between gap-1">
                 <span id="nb-ch-label">${active.chapter ? "Ch " + esc(active.chapter) : "Chapter"}</span>
                 <span class="text-[10px] text-zinc-400">▾</span>
               </button>
-              <button type="button" id="nb-v-btn" aria-expanded="false" aria-controls="nb-ref-picker" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/15 text-xs text-left text-zinc-200 flex items-center justify-between gap-1">
+              <button type="button" id="nb-v-btn" aria-expanded="false" aria-controls="nb-ref-picker" class="nb-ref-trigger w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/15 text-xs text-left flex items-center justify-between gap-1">
                 <span id="nb-v-label">${active.verse ? "Verse " + esc(active.verse) : "Verse"}</span>
                 <span class="text-[10px] text-zinc-400">▾</span>
               </button>
@@ -877,7 +948,7 @@
         let buttonsHtml = "";
         for (let i = 1; i <= maxCount; i++) {
           const isSel = i === selected;
-          buttonsHtml += `<button type="button" data-ref-pick="${i}" style="padding:6px 0;border-radius:8px;font-size:11px;font-weight:${isSel ? "700" : "600"};border:1px solid ${isSel ? "#fcd34d" : "rgba(255,255,255,0.12)"};background:${isSel ? "#fbbf24" : "rgba(255,255,255,0.05)"};color:${isSel ? "#09090b" : "#e4e4e7"};">${i}</button>`;
+          buttonsHtml += `<button type="button" data-ref-pick="${i}" class="nb-ref-num-btn${isSel ? " is-selected" : ""}">${i}</button>`;
         }
         pickerEl.innerHTML = `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
@@ -1505,7 +1576,7 @@
         </div>
         ${person.role ? `<p class="text-[11px] font-semibold text-sky-200">${esc(person.role)}</p>` : ""}
       </div>
-      <button type="button" data-close="character-detail-modal" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white shrink-0" aria-label="Close ${esc(person.name)}">✕</button>
+      <button type="button" data-close="character-detail-modal" class="w-8 h-8 rounded-full text-white shrink-0 selah-addon-close" aria-label="Close ${esc(person.name)}">✕</button>
     `;
     body.innerHTML = characterDetail(person, people);
     body.querySelectorAll("[data-passage]").forEach(btn => {
@@ -1603,8 +1674,44 @@
     }
   });
 
+  function syncNotebookFromStorage() {
+    if (!signedIn()) return false;
+    try {
+      const raw = window.localStorage.getItem(STATE_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.studyNotebook)) return false;
+      if (parsed.ownerUid && parsed.ownerUid !== currentUid()) return false;
+      const prevSig = JSON.stringify(notebookRaw());
+      const merged = window.mergeSelahNotebook(parsed.studyNotebook, notebookRaw());
+      if (JSON.stringify(merged) !== prevSig) {
+        state.studyNotebook = merged;
+        const listEl = document.getElementById("nb-list");
+        const drawer = document.getElementById("study-notebook-drawer");
+        if (listEl && drawer && !drawer.classList.contains("hidden")) {
+          renderNotebookList();
+        }
+        return true;
+      }
+    } catch (err) {}
+    return false;
+  }
+
+  window.refreshSelahNotebookList = function refreshSelahNotebookList() {
+    const listEl = document.getElementById("nb-list");
+    if (listEl) renderNotebookList();
+  };
+
+  window.addEventListener("storage", (event) => {
+    if (event && event.key === STATE_KEY) syncNotebookFromStorage();
+  });
+  window.addEventListener("focus", syncNotebookFromStorage);
   window.addEventListener("pagehide", flushDraftSave);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") flushDraftSave();
+    if (document.visibilityState === "hidden") {
+      flushDraftSave();
+    } else if (document.visibilityState === "visible") {
+      syncNotebookFromStorage();
+    }
   });
 })();
