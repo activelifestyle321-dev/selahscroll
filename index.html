@@ -9856,6 +9856,50 @@ async function startSelahFirebase() {
           return items.slice(0, 30);
         }
       };
+      let fgPullInFlight = false;
+      let lastFgPullAt = 0;
+      async function pullLatestCloudState() {
+        if (fgPullInFlight) return;
+        if (!firebaseUser || cloudHydratedUid !== firebaseUser.uid || cloudSyncTimer) return;
+        if (Date.now() - lastFgPullAt < 3000) return;
+        fgPullInFlight = true;
+        lastFgPullAt = Date.now();
+        try {
+          const snap = await getDocFromServer(doc(db, "users", firebaseUser.uid));
+          if (!snap || !snap.exists() || typeof mergeCloudPayload !== "function") return;
+          const cloud = snap.data();
+          const cloudTs = typeof cloud.updatedAt === "number" ? cloud.updatedAt : 0;
+          const localTs = typeof state.localUpdatedAt === "number" ? state.localUpdatedAt : 0;
+          if (cloudTs <= localTs) return;
+          mergeCloudPayload(cloud, true);
+          if (typeof window.refreshSelahNotebookList === "function") {
+            window.refreshSelahNotebookList();
+          }
+          const sDrawer = document.getElementById("study-drawer");
+          if (sDrawer && !sDrawer.classList.contains("hidden") && typeof switchStudyTab === "function") {
+            switchStudyTab(state.currentStudyTab || "overview");
+          }
+          const stDrawer = document.getElementById("stats-drawer");
+          if (stDrawer && !stDrawer.classList.contains("hidden") && typeof renderStatsDrawerContent === "function") {
+            renderStatsDrawerContent();
+          }
+          if (typeof isFsReaderOpen === "function" && isFsReaderOpen() && typeof renderFullScreenReader === "function") {
+            renderFullScreenReader();
+          }
+        } catch (err) {
+          // Offline or transient network error — keep current local state safely
+        } finally {
+          fgPullInFlight = false;
+        }
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") pullLatestCloudState();
+      });
+      window.addEventListener("focus", () => {
+        pullLatestCloudState();
+      });
+
 
       onAuthStateChanged(auth, async (user) => {
         cloudHydratedUid = null;
