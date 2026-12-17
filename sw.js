@@ -1,4 +1,4 @@
-const APP_CACHE = "selah-app-v20";
+const APP_CACHE = "selah-app-v21";
 const CHAPTER_CACHE = "selah-chapters-v1";
 const BIBLE_PACK_CACHE = "selah-bibles-v1";
 const SHELL_FILES = [
@@ -7,7 +7,15 @@ const SHELL_FILES = [
   "./manifest.json",
   "./selah-study-modules.js",
   "./bible-timeline.json",
-  "./bible-characters.json"
+  "./bible-characters.json",
+  "./images/creation.jpg",
+  "./images/desert.jpg",
+  "./images/temple.jpg",
+  "./images/night.jpg",
+  "./images/scroll.jpg",
+  "./images/olive.jpg",
+  "./images/sea.jpg",
+  "./images/clouds.jpg"
 ];
 const STATIC_HOSTS = new Set([
   "cdn.tailwindcss.com",
