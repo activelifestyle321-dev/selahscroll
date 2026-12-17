@@ -788,12 +788,23 @@
           <select id="nb-kind" aria-label="Note category" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/15 text-xs text-white">
             ${NOTE_KINDS.map(k => `<option value="${k.id}" ${(active.kind || "note") === k.id ? "selected" : ""}>${k.label}</option>`).join("")}
           </select>
-          <div class="grid grid-cols-3 gap-2">
-            <select id="nb-book" aria-label="Bible book" class="col-span-3 px-2 py-2 rounded-xl bg-zinc-950 border border-white/15 text-xs text-white">
+          <div class="space-y-2">
+            <select id="nb-book" aria-label="Bible book" class="w-full px-2 py-2 rounded-xl bg-zinc-950 border border-white/15 text-xs text-white">
               <option value="">No passage</option>${bookOptions}
             </select>
-            <input id="nb-chapter" inputmode="numeric" aria-label="Chapter number" placeholder="Ch" value="${esc(active.chapter != null ? active.chapter : "")}" class="px-2 py-2 rounded-xl bg-zinc-950 border border-white/15 text-xs text-white" />
-            <input id="nb-verse" inputmode="numeric" aria-label="Verse number" placeholder="Verse" value="${esc(active.verse != null ? active.verse : "")}" class="px-2 py-2 rounded-xl bg-zinc-950 border border-white/15 text-xs text-white" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="nb-chapter" type="hidden" value="${esc(active.chapter != null ? active.chapter : "")}" />
+              <input id="nb-verse" type="hidden" value="${esc(active.verse != null ? active.verse : "")}" />
+              <button type="button" id="nb-ch-btn" aria-expanded="false" aria-controls="nb-ref-picker" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/15 text-xs text-left text-zinc-200 flex items-center justify-between gap-1">
+                <span id="nb-ch-label">${active.chapter ? "Ch " + esc(active.chapter) : "Chapter"}</span>
+                <span class="text-[10px] text-zinc-400">▾</span>
+              </button>
+              <button type="button" id="nb-v-btn" aria-expanded="false" aria-controls="nb-ref-picker" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/15 text-xs text-left text-zinc-200 flex items-center justify-between gap-1">
+                <span id="nb-v-label">${active.verse ? "Verse " + esc(active.verse) : "Verse"}</span>
+                <span class="text-[10px] text-zinc-400">▾</span>
+              </button>
+            </div>
+            <div id="nb-ref-picker" class="hidden rounded-xl bg-zinc-950 border border-white/15 p-2.5 space-y-2"></div>
           </div>
           <textarea id="nb-text" required maxlength="4000" rows="4" aria-label="Note content" placeholder="Write a note, observation, question, or reflection..." class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/15 text-xs text-white placeholder-zinc-500 resize-none">${esc(active.text || "")}</textarea>
           <div class="flex gap-2">
@@ -823,6 +834,186 @@
         if (draftSaveTimer) clearTimeout(draftSaveTimer);
         draftSaveTimer = setTimeout(flushDraftSave, 200);
       }
+
+      const chBtn = document.getElementById("nb-ch-btn");
+      const vBtn = document.getElementById("nb-v-btn");
+      const chLabel = document.getElementById("nb-ch-label");
+      const vLabel = document.getElementById("nb-v-label");
+      const pickerEl = document.getElementById("nb-ref-picker");
+      let activePicker = "";
+      let pickerGen = 0;
+
+      function syncRefButtons() {
+        const hasBook = Boolean(bookEl && bookEl.value);
+        const hasCh = Boolean(chapterEl && chapterEl.value);
+        if (chLabel) chLabel.textContent = hasCh ? `Ch ${chapterEl.value}` : "Chapter";
+        if (vLabel) vLabel.textContent = (verseEl && verseEl.value) ? `Verse ${verseEl.value}` : "Verse";
+        if (chBtn) {
+          chBtn.disabled = !hasBook;
+          chBtn.style.opacity = hasBook ? "1" : "0.45";
+          chBtn.setAttribute("aria-expanded", activePicker === "chapter" ? "true" : "false");
+        }
+        if (vBtn) {
+          vBtn.disabled = !hasBook || !hasCh;
+          vBtn.style.opacity = (hasBook && hasCh) ? "1" : "0.45";
+          vBtn.setAttribute("aria-expanded", activePicker === "verse" ? "true" : "false");
+        }
+      }
+
+      function closeRefPicker() {
+        activePicker = "";
+        pickerGen++;
+        if (pickerEl) {
+          pickerEl.classList.add("hidden");
+          pickerEl.innerHTML = "";
+        }
+        syncRefButtons();
+      }
+
+      function renderNumberGrid(mode, titleText, maxCount, currentVal, hintText) {
+        if (!pickerEl) return;
+        const selected = Number(currentVal) || 0;
+        const showJump = maxCount > 25;
+        let buttonsHtml = "";
+        for (let i = 1; i <= maxCount; i++) {
+          const isSel = i === selected;
+          buttonsHtml += `<button type="button" data-ref-pick="${i}" style="padding:6px 0;border-radius:8px;font-size:11px;font-weight:${isSel ? "700" : "600"};border:1px solid ${isSel ? "#fcd34d" : "rgba(255,255,255,0.12)"};background:${isSel ? "#fbbf24" : "rgba(255,255,255,0.05)"};color:${isSel ? "#09090b" : "#e4e4e7"};">${i}</button>`;
+        }
+        pickerEl.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <span class="text-[11px] font-semibold text-zinc-200 truncate">${esc(titleText)}</span>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              ${currentVal ? `<button type="button" data-ref-clear="1" class="text-[10px] font-semibold text-amber-300">Clear</button>` : ""}
+              <button type="button" data-ref-close="1" aria-label="Close selector" class="text-[11px] text-zinc-400 px-1">✕</button>
+            </div>
+          </div>
+          ${showJump ? `<input id="nb-ref-jump" inputmode="numeric" aria-label="Jump to ${mode} number" placeholder="Jump to # (1-${maxCount})" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-white/15 text-[11px] text-white placeholder-zinc-500" />` : ""}
+          ${hintText ? `<p class="text-[10px] text-zinc-400">${esc(hintText)}</p>` : ""}
+          <div id="nb-ref-grid" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;max-height:148px;overflow-y:auto;padding-right:2px;">${buttonsHtml}</div>
+        `;
+        pickerEl.classList.remove("hidden");
+
+        function applyChoice(num) {
+          if (mode === "chapter") {
+            const changed = String(num) !== String(chapterEl.value || "");
+            chapterEl.value = String(num);
+            if (changed) verseEl.value = "";
+          } else {
+            verseEl.value = String(num);
+          }
+          scheduleDraftSave();
+          closeRefPicker();
+        }
+
+        const closeX = pickerEl.querySelector("[data-ref-close]");
+        if (closeX) closeX.addEventListener("click", closeRefPicker);
+
+        const clearBtn = pickerEl.querySelector("[data-ref-clear]");
+        if (clearBtn) {
+          clearBtn.addEventListener("click", () => {
+            if (mode === "chapter") {
+              chapterEl.value = "";
+              verseEl.value = "";
+            } else {
+              verseEl.value = "";
+            }
+            scheduleDraftSave();
+            closeRefPicker();
+          });
+        }
+
+        pickerEl.querySelectorAll("[data-ref-pick]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            applyChoice(Number(btn.getAttribute("data-ref-pick")));
+          });
+        });
+
+        const jumpInput = document.getElementById("nb-ref-jump");
+        if (jumpInput) {
+          jumpInput.addEventListener("input", () => {
+            const q = jumpInput.value.trim();
+            pickerEl.querySelectorAll("[data-ref-pick]").forEach(btn => {
+              const val = btn.getAttribute("data-ref-pick");
+              btn.style.display = (!q || val.startsWith(q)) ? "" : "none";
+            });
+          });
+          jumpInput.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter") {
+              ev.preventDefault();
+              const num = parsePositiveInt(jumpInput.value);
+              if (Number.isInteger(num) && num >= 1 && num <= maxCount) {
+                applyChoice(num);
+              } else {
+                toast(`Enter a number between 1 and ${maxCount}.`);
+              }
+            }
+          });
+        }
+      }
+
+      if (chBtn) {
+        chBtn.addEventListener("click", () => {
+          if (!bookEl.value) {
+            toast("Select a Bible book first.");
+            return;
+          }
+          if (activePicker === "chapter") {
+            closeRefPicker();
+            return;
+          }
+          const book = bookById(bookEl.value);
+          const maxCh = book && Number(book.chapters) > 0 ? Number(book.chapters) : 150;
+          activePicker = "chapter";
+          pickerGen++;
+          syncRefButtons();
+          renderNumberGrid("chapter", `${book ? book.name : "Book"} · ${maxCh} ch`, maxCh, chapterEl.value, "");
+        });
+      }
+
+      if (vBtn) {
+        vBtn.addEventListener("click", async () => {
+          if (!bookEl.value || !chapterEl.value) {
+            toast("Select a book and chapter first.");
+            return;
+          }
+          if (activePicker === "verse") {
+            closeRefPicker();
+            return;
+          }
+          const book = bookById(bookEl.value);
+          const chNum = Number(chapterEl.value);
+          activePicker = "verse";
+          const gen = ++pickerGen;
+          syncRefButtons();
+          const cached = cachedVerseCountFor(book, chNum);
+          if (cached) {
+            renderNumberGrid("verse", `${book ? book.name : "Book"} ${chNum} · ${cached} v`, cached, verseEl.value, "");
+            return;
+          }
+          if (pickerEl) {
+            pickerEl.innerHTML = `<p class="text-[11px] text-zinc-300 py-2 text-center">Loading verses for ${esc(book ? book.name : "")} ${chNum}…</p>`;
+            pickerEl.classList.remove("hidden");
+          }
+          const count = await resolveChapterVerseCount(book, chNum);
+          if (gen !== pickerGen || activePicker !== "verse") return;
+          if (count) {
+            renderNumberGrid("verse", `${book ? book.name : "Book"} ${chNum} · ${count} v`, count, verseEl.value, "");
+          } else {
+            renderNumberGrid("verse", `${book ? book.name : "Book"} ${chNum} · verses`, 200, verseEl.value, "Offline: showing 1-200 fallback.");
+          }
+        });
+      }
+
+      if (bookEl) {
+        bookEl.addEventListener("change", () => {
+          chapterEl.value = "";
+          verseEl.value = "";
+          closeRefPicker();
+          scheduleDraftSave();
+        });
+      }
+
+      syncRefButtons();
 
       [titleEl, kindEl, bookEl, chapterEl, verseEl, textEl].forEach(el => {
         if (!el) return;
