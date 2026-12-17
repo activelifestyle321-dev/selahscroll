@@ -6672,10 +6672,13 @@ function splitForFastGeminiTts(cleanText) {
   if (text.length <= 360) return [text];
   const sentences = text.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g);
   if (!sentences || sentences.length < 2) return [text];
-
-  let splitAt = 1;
-  if (sentences[0].trim().length < 90 && sentences.length >= 3) {
-    splitAt = 2;
+  let splitAt = 0;
+  let len = 0;
+  for (let i = 0; i < sentences.length - 1; i++) {
+    const nextLen = len + sentences[i].length;
+    if (i > 0 && nextLen > 360) break;
+    len = nextLen;
+    splitAt = i + 1;
   }
   const part1 = sentences.slice(0, splitAt).join("").trim();
   const part2 = sentences.slice(splitAt).join("").trim();
@@ -6846,7 +6849,15 @@ async function speakWithGeminiTts(cleanText, forcedVoice = null, isPreview = fal
     bar.classList.remove("hidden");
   }
 
-  try {
+    try {
+    let part2Done = false;
+    const part2Promise = (!isPreview && parts.length > 1)
+      ? fetchGeminiTtsBlob(url, parts[1], voice, false, 28000, sessionId).then((res) => {
+          part2Done = true;
+          return res;
+        })
+      : null;
+
     const part1Res = await fetchGeminiTtsBlob(url, parts[0], voice, isPreview, isPreview ? 15000 : 28000, sessionId);
     if (sessionId !== selahSpeechSessionId || part1Res.cancelled) return { ok: true, cancelled: true };
     if (!part1Res.ok || !part1Res.blob) {
@@ -6886,6 +6897,31 @@ async function speakWithGeminiTts(cleanText, forcedVoice = null, isPreview = fal
     if (parts.length === 1) {
       await playBlob(part1Res.blob, () => stopSelahSpeech());
       return { ok: true, voice };
+    }
+
+    await playBlob(part1Res.blob, async () => {
+      if (sessionId !== selahSpeechSessionId) return;
+      if (!part2Promise) {
+        speakRemainingWithDeviceTts(parts[1], sessionId);
+        return;
+      }
+      if (!part2Done && bar && barText) {
+        barText.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span> Loading next part...`;
+      }
+      const part2Res = await part2Promise;
+      if (sessionId !== selahSpeechSessionId || (part2Res && part2Res.cancelled)) return;
+      if (!part2Res || !part2Res.ok || !part2Res.blob) {
+        speakRemainingWithDeviceTts(parts[1], sessionId);
+        return;
+      }
+      try {
+        await playBlob(part2Res.blob, () => stopSelahSpeech());
+      } catch (e) {
+        speakRemainingWithDeviceTts(parts[1], sessionId);
+      }
+    });
+
+    return { ok: true, voice };
     }
 
     let part2Promise = null;
