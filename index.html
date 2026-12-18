@@ -6020,8 +6020,8 @@ const workerMessages = [];
 const WORKER_MAX_MESSAGES = 30;
 const WORKER_MAX_MSG_CHARS = 12000;
 const WORKER_MAX_REQUEST_BYTES = 92 * 1024; // Safe margin under 100 KB limit
-const WORKER_STORED_ANSWER_MAX_CHARS = 3200;
-const WORKER_RECENT_PAIRS = 8;
+const WORKER_STORED_ANSWER_MAX_CHARS = 900;
+const WORKER_RECENT_PAIRS = 3;
 let lastWorkerFailureNotice = "";
 
 function getActiveWorkerUrl() {
