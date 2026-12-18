@@ -7,6 +7,18 @@
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
 </script>
+  <script>
+  document.addEventListener("click", function (e) {
+    try {
+      var el = e.target.closest("button, a");
+      if (!el || typeof window.gtag !== "function") return;
+      var label = (el.getAttribute("aria-label") || el.getAttribute("title") || el.innerText || "")
+        .trim().replace(/\s+/g, " ").slice(0, 60);
+      if (!label) return;
+      window.gtag("event", "button_click", { button_name: label });
+    } catch (err) {}
+  }, { passive: true });
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="SelahScroll — Interactive Bible learning, all 66 books, verse highlights, audio read-aloud, and Ask Selah AI study companion." />
