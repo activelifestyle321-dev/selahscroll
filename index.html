@@ -6210,6 +6210,56 @@ function findMentionedBibleBook(rawQuery) {
 async function generateAskSelahReply(query) {
   const q = query.toLowerCase().trim();
   const activeBook = BIBLE_BOOKS.find(b => b.id === state.activeBookId) || BIBLE_BOOKS[0];
+  // 0. Handle simple greetings locally (0 API calls / 0 tokens)
+  const cleanGreeting = q
+    .toLowerCase()
+    .replace(/[’']/g, "'")
+    .replace(/[!?.,]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const greetingPatterns = [
+    /^(hi|hello|hey|yo|peace|shalom|blessings)( there)?( selah| selahscroll| ai)?$/,
+    /^(hi|hello|hey|good morning|good afternoon|good evening|good night) (how are you|how are you doing|how's it going|hows it going|how you doing|wassup|what's up|whats up|what's good|whats good)( today)?$/,
+    /^(good morning|good afternoon|good evening|good night)( there)?( selah| selahscroll)?$/,
+    /^(gm|wassup|what's up|whats up|what's good|whats good)( there)?$/,
+    /^(how are you|how are you doing|how's it going|hows it going|how you doing|wassup|what's up|whats up|what's good|whats good)$/
+  ];
+
+  if (greetingPatterns.some(pattern => pattern.test(cleanGreeting))) {
+    const replies = cleanGreeting.includes("morning") || cleanGreeting === "gm"
+      ? [
+          "Good morning! Hope your day is off to a peaceful start. What verse or topic would you like to explore?",
+          "Good morning! Ready whenever you are. What would you like to study today?"
+        ]
+      : cleanGreeting.includes("afternoon")
+      ? [
+          "Good afternoon! Ready whenever you want to dive into Scripture. What are you studying today?",
+          "Good afternoon! What Bible question can I help you with?"
+        ]
+      : cleanGreeting.includes("evening") || cleanGreeting.includes("night")
+      ? [
+          "Good evening! A great time to slow down and reflect on Scripture. What's on your mind?",
+          "Good evening! What would you like to read or explore tonight?"
+        ]
+      : [
+          "Hey there! Ready to help you explore Scripture. What's on your mind?",
+          "Hello! What Bible verse, story, or question would you like to look into?",
+          "Doing well, thanks for asking! What would you like to study today?"
+        ];
+
+    return {
+      title: "SelahScroll AI",
+      body: replies[Math.floor(Math.random() * replies.length)],
+      note: "Instant local greeting — no API used",
+      refs: [],
+      followups: [
+        "Explain John 3:16",
+        "Give me a short devotional thought",
+        "Summarize the book of Psalms"
+      ]
+    };
+  }
 
   // 0a. If user configured a Cloudflare Worker URL, call /api/ask first
   const workerReply = await callCloudflareWorker(query);
